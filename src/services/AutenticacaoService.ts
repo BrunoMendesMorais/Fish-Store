@@ -13,6 +13,7 @@ export async function autenticar(req: AuthRequest, res: Response,next: NextFunct
 
     const token = req.headers.authorization?.split(' ')[0];
 
+
     if (!token) {
         return res.status(401).json({
             mensagem: 'Usuário não autenticado'
@@ -20,6 +21,7 @@ export async function autenticar(req: AuthRequest, res: Response,next: NextFunct
     }
 
     try {
+        
         const dados = jwt.verify(token, process.env.JWT_SECRET!) as {
             id: number,
             token: string
@@ -27,7 +29,7 @@ export async function autenticar(req: AuthRequest, res: Response,next: NextFunct
 
         const usuarioToken = await(usuarioRepository.getToken(dados.id))
 
-        if(!usuarioToken || (dados.token == usuarioToken))
+        if(!usuarioToken || (dados.token != usuarioToken))
             throw new ErrorApp(401, "Token inválido");
 
         req.usuarioId = dados.id;

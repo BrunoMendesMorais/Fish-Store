@@ -68,7 +68,7 @@ class UsuarioService {
         }
         
         const tokenSessao = jwt.sign(
-            { id: usuario.id_cliente, token: tokenSalvo },
+            { id: usuario.id_cliente,token: tokenSalvo },
             this.obterJwtSecret(),
             { expiresIn: '15m' }
         );
@@ -80,12 +80,10 @@ class UsuarioService {
     }
 
     async logout(idCliente: number) {
-        const sessaoEncerrada =
-            await this.usuarioRepository.encerrarSessao(idCliente);
 
-        if (!sessaoEncerrada) {
+        if(!this.usuarioRepository.listaUsuarioPorId(idCliente))
             throw new ErrorApp(403,'Não foi possível encerrar a sessão');
-        }
+        const sessaoEncerrada = await this.usuarioRepository.encerrarSessao(idCliente);
     }
 }
 

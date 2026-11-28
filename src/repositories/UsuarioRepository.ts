@@ -161,22 +161,27 @@ export class UsuarioRepository {
             [id]
         );
 
-        return resultado;
+        return resultado[0].token;
     }
 
-    async getToken(id:number):Promise<string | null>{
-        return await executarComandoSQL(
-            "SELECT id_cliente, token FROM usuario WHERE id_cliente = ?",
-            [id]
-        )
-    }
-
-    async encerrarSessao(id: number): Promise<boolean> {
-        await executarComandoSQL(
-            "UPDATE usuario SET token = NULL WHERE id_cliente = ?",
+    async getToken(id: number): Promise<string | null> {
+        const resultado = await executarComandoSQL(
+            "SELECT token FROM usuario WHERE id_cliente = ?",
             [id]
         );
-        return(true);
+
+        if (!resultado || resultado.length === 0) {
+            return null;
+        }
+
+        return resultado[0].token;
+    }
+
+    async encerrarSessao(id: number) {
+        const resultado = await executarComandoSQL(
+            "UPDATE usuario SET token = 'null' WHERE id_cliente = 1",
+            [id]
+        );
     }
 
     async atualizarImagemPerfil(id: number, linkImagem: string | null): Promise<boolean> {
