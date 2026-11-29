@@ -1,5 +1,6 @@
 import { Usuario } from "../models/Usuario";
 import { executarComandoSQL } from "../database/mysql";
+import { createHash, randomBytes } from "node:crypto";
 
 export class UsuarioRepository {
     private static instance: UsuarioRepository;
@@ -147,22 +148,40 @@ export class UsuarioRepository {
         return resultado.length > 0;
     }
 
-    async atualizarToken(id: number, token: string): Promise<boolean> {
+    async atualizarToken(id: number): Promise<string> {
+        const token = randomBytes(32).toString('hex');
+
         await executarComandoSQL(
             "UPDATE usuario SET token = ? WHERE id_cliente = ?",
             [token, id]
         );
 
         const resultado = await executarComandoSQL(
-            "SELECT id_cliente FROM usuario WHERE id_cliente = ?",
+            "SELECT token FROM usuario WHERE id_cliente = ?",
             [id]
         );
 
-        return resultado.length > 0;
+        return resultado[0].token;
     }
 
-    async encerrarSessao(id: number): Promise<boolean> {
-        return await this.atualizarToken(id, "");
+    async getToken(id: number): Promise<string | null> {
+        const resultado = await executarComandoSQL(
+            "SELECT token FROM usuario WHERE id_cliente = ?",
+            [id]
+        );
+
+        if (!resultado || resultado.length === 0) {
+            return null;
+        }
+
+        return resultado[0].token;
+    }
+
+    async encerrarSessao(id: number) {
+        const resultado = await executarComandoSQL(
+            "UPDATE usuario SET token = 'null' WHERE id_cliente = 1",
+            [id]
+        );
     }
 
     async atualizarImagemPerfil(id: number, linkImagem: string | null): Promise<boolean> {
