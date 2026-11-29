@@ -14,20 +14,16 @@ const itemCompraController = new ItemCompraController();
 const enderecoController = new EnderecoController();
 
 // Carrinho
-
-router.get('/api/carrinho', (req, res) => carrinhoController.listaItens(req, res));
-router.post('/api/carrinho/itens', (req, res) => carrinhoController.insereItem(req, res));
-router.patch('/api/carrinho/itens/:id_item', (req, res) => carrinhoController.atualizaQuantidade(req, res));
-router.delete('/api/carrinho/itens/:id_item', (req, res) => carrinhoController.removeItem(req, res));
-//router.delete('/api/carrinho/itens', (req, res) => carrinhoController.removeAllItens(req, res));
+router.post('/clientes/:id_cliente/carrinho/itens', (req, res) => carrinhoController.insereItem(req, res));
+router.get('/clientes/:id_cliente/carrinho/itens', (req, res) => carrinhoController.listaItens(req, res));
+router.patch('/clientes/:id_cliente/carrinho/itens/:id_item', (req, res) => carrinhoController.atualizaQuantidade(req, res));
+router.delete('/clientes/:id_cliente/carrinho/itens/:id_item', (req, res) => carrinhoController.removeItem(req, res));
 
 // Compras
-
-// router.post('/api/compras', (req, res) => compraController.finalizaCompra(req, res));
-router.get('/api/compras', (req, res) => compraController.listaCompras(req, res));
-router.get('/api/compras/:id_compra', (req, res) => compraController.listaCompraID(req, res));
-router.patch('/api/compras/:id_compra/cancelamento', (req, res) => compraController.cancelarCompra(req, res));
-router.patch('/api/compras/:id_compra/status', (req,res) => compraController.atualizaStatus(req,res));
+// router.post('/clientes/:id_cliente/compras', (req, res) => compraController.finalizaCompra(req, res));
+router.get('/clientes/:id_cliente/compras', (req, res) => compraController.listaCompras(req, res));
+router.get('/clientes/:id_cliente/compras/:id_compra', (req, res) => compraController.listaCompraID(req, res));
+router.get('/clientes/:id_cliente/compras/:id_compra/itens', (req, res) => itemCompraController.listaItens(req, res));
 
 //Usuario autenticacao
 router.post('/login', (req, res) => usuarioController.login(req, res));
