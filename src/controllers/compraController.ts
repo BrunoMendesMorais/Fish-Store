@@ -35,7 +35,7 @@ export class CompraController {
 
     async listaCompraID(req: Request, res: Response) {
         try {
-            const compra = await this.compraService.listaCompraID(Number(req.params.id_cliente), Number(req.params.id_compra));
+            const compra = await this.compraService.listaCompraID(Number(req.params.id_compra));
             res.status(200).json(compra);
         } catch (erro) {
             if(erro instanceof ErrorApp)
@@ -49,8 +49,8 @@ export class CompraController {
 
     async cancelarCompra(req: Request, res: Response){
         try {
-
-
+            const compra = this.compraService.cancelarCompra(Number(req.params.id_compra))
+            res.status(200).json(compra)
         } catch(erro) {
             if(erro instanceof ErrorApp)
                 res.status(erro.status).json(erro.message)

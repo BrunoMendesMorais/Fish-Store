@@ -24,19 +24,31 @@ export class CompraService {
         return this.compraRepository.listaCompras(id_cliente);
     }
 
-    async listaCompraID(id_cliente: number, id_compra: number): Promise<Compra> {
-        if (!Number.isInteger(id_cliente) || id_cliente <= 0 || id_cliente > 2147483647) {
-            throw new ErrorApp(400,'id_cliente deve ser um inteiro positivo valido.');
-        }
+    async listaCompraID(id_compra: number): Promise<Compra> {
         if (!Number.isInteger(id_compra) || id_compra <= 0 || id_compra > 2147483647) {
             throw new ErrorApp(400,'id_cliente deve ser um inteiro positivo valido.');
         }
-        const compra = await this.compraRepository.listaCompraID(id_cliente, id_compra);
+        const compra = await this.compraRepository.listaCompraID(id_compra);
         if (!compra) {
-            throw new ErrorApp(400,'id_cliente deve ser um inteiro positivo valido.');
+            throw new ErrorApp(400,'Nao existe compra com este ID');
         }
         return compra;
     }
 
-    async atualizaStatus(id_compra: number){}
+    async cancelarCompra(id_compra: number){
+        const compra = await this.listaCompraID(id_compra)
+        if(!compra) {
+            throw new ErrorApp(400,'Compra com este ID nao existe');
+        }
+        if(compra.status != 'Em aberto'){
+            throw new ErrorApp(409, 'Apenas compras em aberto podem ser canceladas')
+        }
+        return this.compraRepository.cancelarCompra(id_compra)
+    }
+
+    async atualizaStatus(id_compra: number){
+
+
+        
+    }
 }

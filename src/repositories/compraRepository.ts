@@ -147,14 +147,13 @@ export class CompraRepository {
     }
 
     async listaCompraID(
-        id_cliente: number,
         id_compra: number
     ): Promise<Compra | undefined> {
 
         const linhas = await executarComandoSQL<RowDataPacket[]>(
             `SELECT * FROM compra
-            WHERE id_compra = ? AND id_cliente = ?`,
-            [id_compra, id_cliente]
+            WHERE id_compra = ?`,
+            [id_compra]
         );
 
         if (linhas.length === 0) {
@@ -175,7 +174,25 @@ export class CompraRepository {
         );
     }
 
+    async cancelarCompra(id_compra: number){
+        const resultado = await executarComandoSQL<ResultSetHeader>(
+            `UPDATE compra
+            SET status = cancelado
+            WHERE id_compra = ?`,
+            [id_compra]
+        );
+
+        if(resultado.affectedRows > 0){
+            return undefined
+        }
+
+        const compra = this.listaCompraID(id_compra)
+        return compra;
+    }
+
     async atualizaStatus(){
+
+
         
     }
 }
