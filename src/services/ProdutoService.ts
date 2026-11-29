@@ -113,4 +113,48 @@ class ProdutoService{
 
         return { mensagem: "Produto deletado com sucesso" }
     }
+
+    //imagens
+    async listarImagensPorProduto(id_produto: number){
+        const produtoExiste = await this.produtoRepository.listaProdutoPorId(id_produto)
+
+        if(!produtoExiste){
+            throw new Error("Produto não encontrado")
+        }
+        return await this.produtoImgRepository.listaImagensPorProduto(id_produto)
+    }
+    
+    async cadastrarImagem(id_produto: number, url_img: string, capa: boolean = false){
+        const produtoExiste = await this.produtoRepository.listaProdutoPorId(id_produto)
+        if(!produtoExiste){
+            throw new Error("Produto não encontrado")
+        }
+
+        const novaImagem = new ProdutoImg(0, id_produto, url_img, capa)
+
+        const imagemCadastrada = await this.produtoImgRepository.cadastraImagem(novaImagem)
+        if(!imagemCadastrada){
+            throw new Error("Não foi possível cadastrar a imagem")
+        }
+        return imagemCadastrada
+    }
+
+    async deletarImagem(id_produto: number, id_img_produto:number){
+        const imagem = await this.produtoImgRepository.listaImagemPorId(id_img_produto)
+        if(!imagem){
+            throw new Error("Imagem não encontrada")
+        }
+        if(imagem.id_produto !== id_produto){
+            throw new Error("A imagem não pertence a esse produto")
+        }
+
+        const sucesso = await this.produtoImgRepository.deletarImagem(id_img_produto)
+        if(!sucesso){
+            throw new Error("Não foi possível deletar a imagem")
+        }
+
+        return {mensagem: "Imagem deletada com sucesso!"}
+    }
 }
+
+export default new ProdutoService()
