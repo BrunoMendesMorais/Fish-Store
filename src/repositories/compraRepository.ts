@@ -174,4 +174,22 @@ export class CompraRepository {
             linha.id_pagamento
         );
     }
+
+    async cancelarCompra(id_cliente: number, id_compra: number){
+        const resultado = await executarComandoSQL<ResultSetHeader>(
+            `UPDATE compra
+            SET status = 'cancelado'
+            WHERE id_compra = ? AND id_cliente = ?`,
+            [id_compra, id_cliente]
+        );
+
+        if(resultado.affectedRows === 0){
+            return undefined
+        }
+
+        return this.listaCompraID(id_cliente, id_compra);
+    }
+
+    async atualizaStatus(){
+    }
 }
