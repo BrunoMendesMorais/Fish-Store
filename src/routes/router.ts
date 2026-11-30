@@ -24,6 +24,8 @@ router.delete('/clientes/:id_cliente/carrinho/itens/:id_item', (req, res) => car
 router.get('/clientes/:id_cliente/compras', (req, res) => compraController.listaCompras(req, res));
 router.get('/clientes/:id_cliente/compras/:id_compra', (req, res) => compraController.listaCompraID(req, res));
 router.get('/clientes/:id_cliente/compras/:id_compra/itens', (req, res) => itemCompraController.listaItens(req, res));
+// router.patch('/clientes/:id_cliente/compras/:id_compra/cancelamento', (req, res) => compraController.cancelarCompra(req, res));
+// router.patch('/clientes/:id_cliente/compras/:id_compra/status', (req, res) => compraController.atualizaStatus(req, res));
 
 //Usuario autenticacao
 router.post('/login', (req, res) => usuarioController.login(req, res));
