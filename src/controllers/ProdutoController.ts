@@ -133,6 +133,51 @@ export class ProdutoController{
         }
     }
 
+    async atualizarStatus(req: Request, res: Response): Promise<Response> {
+        try {
+            const id = Number(req.params.id_produto)
+            if (isNaN(id)) {
+                return res.status(400).json({ mensagem: "ID inválido." })
+            }
+    
+            const { status } = req.body
+    
+            // O status precisa ser uma string não vazia.
+            if (typeof status !== "string" || !status.trim()) {
+                return res.status(400).json({ mensagem: "O campo status é obrigatório." })
+            }
+    
+            const resultado = await ProdutoService.atualizarStatus(id, status.trim())
+            return res.status(200).json(resultado)
+        } catch (erro: unknown) {
+            const mensagem = erro instanceof Error ? erro.message : "Erro interno ao atualizar status."
+            const status = mensagem === "Produto não encontrado" ? 404 : 400
+            return res.status(status).json({ mensagem })
+        }
+    }
+    
+    async atualizarEstoque(req: Request, res: Response): Promise<Response>{
+        try {
+            const id = Number(req.params.id_produto)
+            if (isNaN(id)){
+                return res.status(400).json({ mensagem: "ID inválido." })
+            }
+    
+            const { estoque } = req.body
+    
+            if (typeof estoque !== "number"){
+                return res.status(400).json({ mensagem: "O campo estoque é obrigatório e deve ser um número." })
+            }
+    
+            const resultado = await ProdutoService.atualizarEstoque(id, estoque)
+            return res.status(200).json(resultado)
+        } catch (erro: unknown){
+            const mensagem = erro instanceof Error ? erro.message : "Erro interno ao atualizar estoque."
+            const status = mensagem === "Produto não encontrado" ? 404 : 400
+            return res.status(status).json({ mensagem })
+        }
+    }
+
 //imagens
     async listarImagens(req: Request, res: Response): Promise<Response>{
         try{
@@ -193,6 +238,35 @@ export class ProdutoController{
         } catch(erro: unknown){
             const mensagem = erro instanceof Error ? erro.message : "Erro interno ao deletar imagem."
             const status = mensagem === "Imagem não encontrada" || mensagem === "Imagem não pertence a este produto" ? 404 : 500
+            return res.status(status).json({ mensagem })
+        }
+    }
+
+    async atualizarImagens(req: Request, res: Response): Promise<Response>{
+        try {
+            const id_produto = Number(req.params.id_produto)
+            if (isNaN(id_produto)){
+                return res.status(400).json({ mensagem: "ID inválido." })
+            }
+    
+            const { imagens } = req.body
+
+            if (!Array.isArray(imagens) || imagens.length === 0){
+                return res.status(400).json({ mensagem: "O campo imagens deve ser um array com ao menos uma imagem." })
+            }
+    
+            const imagensValidas = imagens.every(
+                (img: any) => typeof img.url_img === "string" && img.url_img.trim() && typeof img.capa === "boolean"
+            )
+            if (!imagensValidas){
+                return res.status(400).json({ mensagem: "Cada imagem deve ter url_img (string) e capa (boolean)." })
+            }
+    
+            const resultado = await ProdutoService.atualizarImagens(id_produto, imagens)
+            return res.status(200).json({ mensagem: "Imagens atualizadas com sucesso.", imagens: resultado })
+        } catch (erro: unknown){
+            const mensagem = erro instanceof Error ? erro.message : "Erro interno ao atualizar imagens."
+            const status = mensagem === "Produto não encontrado" ? 404 : 400
             return res.status(status).json({ mensagem })
         }
     }

@@ -92,4 +92,29 @@ export class ProdutoImgRepository {
 
         return true;
     }
+
+    async substituirImagensDoProduto(id_produto: number, imagens: ProdutoImg[]): Promise<ProdutoImg[]>{
+        await executarComandoSQL(
+            `DELETE FROM produto_img WHERE id_produto = ?`,
+            [id_produto]
+        )
+    
+        const imagensSalvas: ProdutoImg[] = []
+    
+        for(const imagem of imagens){
+            await executarComandoSQL(
+                `INSERT INTO produto_img (id_produto, url_img, capa) VALUES (?, ?, ?)`,
+                [id_produto, imagem.url_img, imagem.capa]
+            )
+            const resultado = await executarComandoSQL(
+                `SELECT * FROM produto_img WHERE id_img_produto = LAST_INSERT_ID()`,
+                []
+            )
+            if (resultado.length > 0){
+                imagensSalvas.push(this.mapearImagem(resultado[0]))
+            }
+        }
+    
+        return imagensSalvas
+    }
 }

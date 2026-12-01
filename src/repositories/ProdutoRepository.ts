@@ -137,4 +137,28 @@ export class ProdutoRepository {
 
         return resultado.length === 0;
     }
+
+    async atualizarStatus(id: number, status: string): Promise<boolean>{
+        await executarComandoSQL(
+            `UPDATE produto SET status = ? WHERE id_produto = ?`,
+            [status, id]
+        )
+        const resultado = await executarComandoSQL(
+            `SELECT id_produto FROM produto WHERE id_produto = ?`,
+            [id]
+        )
+        return resultado.length > 0
+    }
+    
+    async atualizarEstoque(id: number, estoque: number): Promise<boolean>{
+        await executarComandoSQL(
+            `UPDATE produto SET estoque = ? WHERE id_produto = ?`,
+            [estoque, id]
+        )
+        const resultado = await executarComandoSQL(
+            `SELECT id_produto FROM produto WHERE id_produto = ?`,
+            [id]
+        )
+        return resultado.length > 0
+    }
 }
