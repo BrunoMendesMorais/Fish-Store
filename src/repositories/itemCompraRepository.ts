@@ -59,9 +59,9 @@ export class ItemCompraRepository {
                 linha.id_compra,
                 linha.id_produto,
                 linha.quantidade,
-                linha.preco_final_unidade,
-                linha.desconto,
-                linha.preco_total_produto
+                Number(linha.preco_unidade),
+                Number(linha.desconto),
+                Number(linha.preco_total_produto)
             )
         })
 

@@ -1,10 +1,8 @@
 
-import { PoolConnection, ResultSetHeader, RowDataPacket } from 'mysql2/promise';
-import { banco, executarComandoSQL } from '../database/mysql';
+import { ResultSetHeader, RowDataPacket } from 'mysql2/promise';
+import { executarComandoSQL } from '../database/mysql';
 import { Compra } from '../models/compra';
-import { ItemCompra } from '../models/itemCompra';
-import { CarrinhoRepository } from './carrinhoRepository';
-import { ItemCompraRepository } from './itemCompraRepository';
+import { ErrorApp } from '../models/Error';
 
 export class CompraRepository {
     private static instance: CompraRepository;
@@ -16,7 +14,7 @@ export class CompraRepository {
             id_compra INT AUTO_INCREMENT PRIMARY KEY,
             id_cliente INT NOT NULL,
             data DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            status VARCHAR(30) NOT NULL DEFAULT 'pendente',
+            status VARCHAR(30) NOT NULL DEFAULT 'Em aberto',
             valor_total DECIMAL(10,2) NOT NULL,
             sub_total DECIMAL(10,2) NOT NULL,
             valor_frete DECIMAL(10,2) NOT NULL DEFAULT 0.00,
@@ -41,88 +39,6 @@ export class CompraRepository {
         return this.instance;
     }
 
-    carrinhoRepository = CarrinhoRepository.getInstance();
-    itemCompraRepository = ItemCompraRepository.getInstance();
-
-    // async finalizaCompra( id_cliente: number): Promise<Compra | undefined> {
-    //     const conexao = await banco.getConnection();
-    //     try {
-    //         await conexao.beginTransaction();
-    //         const itens = await this.carrinhoRepository.listaItens(
-    //             id_cliente,
-    //             conexao
-    //         );
-
-    //         if (itens.length === 0) {
-    //             await conexao.rollback();
-    //             return undefined;
-    //         }
-
-    //         const resultado = await executarComandoSQL<ResultSetHeader>(
-    //             `INSERT INTO compra (id_cliente, data)
-    //             VALUES (?, CURRENT_TIMESTAMP)`,
-    //             [id_cliente],
-    //             conexao
-    //         );
-
-    //         const idGerado = resultado.insertId;
-
-    //         for (const item of itens) {
-    //             const novoItem = new ItemCompra(
-    //                 item.id_produto,
-    //                 idGerado,
-    //                 item.quantidade,
-    //             );
-
-    //             await this.itemCompraRepository.insereItem(
-    //                 novoItem,
-    //                 conexao
-    //             );
-    //         }
-
-    //         await this.carrinhoRepository.limpaCarrinho(
-    //             id_cliente,
-    //             conexao
-    //         );
-
-    //         const linhas = await executarComandoSQL<RowDataPacket[]>(
-    //             `SELECT * FROM compra WHERE id_compra = ?`,
-    //             [idGerado],
-    //             conexao
-    //         );
-
-    //         if (linhas.length === 0) {
-    //             throw new Error(
-    //                 'Compra não encontrada após inserção.'
-    //             );
-    //         }
-
-    //         const linha = linhas[0];
-
-    //         const novaCompra = new Compra(
-    //             linha.id_compra,
-    //             linha.id_cliente,
-    //             linha.data,
-    //             linha.status,
-    //             linha.valor_total,
-    //             linha.sub_total,
-    //             linha.valorFrete,
-    //             linha.id_pagamento
-    //         );
-
-    //         await conexao.commit();
-
-    //         return novaCompra;
-
-    //     } catch (error) {
-    //         await conexao.rollback();
-    //         throw error;
-
-    //     } finally {
-    //         conexao.release();
-    //     }
-    // }
-
     async listaCompras(id_cliente: number): Promise<Compra[]> {
 
         const linhas = await executarComandoSQL<RowDataPacket[]>(
@@ -138,9 +54,9 @@ export class CompraRepository {
                 linha.id_cliente,
                 linha.data,
                 linha.status,
-                linha.valor_total,
-                linha.sub_total,
-                linha.valorFrete,
+                Number(linha.valor_total),
+                Number(linha.sub_total),
+                Number(linha.valor_frete),
                 linha.id_pagamento
             );
         });
@@ -168,9 +84,9 @@ export class CompraRepository {
             linha.id_cliente,
             linha.data,
             linha.status,
-            linha.valor_total,
-            linha.sub_total,
-            linha.valorFrete,
+            Number(linha.valor_total),
+            Number(linha.sub_total),
+            Number(linha.valor_frete),
             linha.id_pagamento
         );
     }
@@ -178,13 +94,15 @@ export class CompraRepository {
     async cancelarCompra(id_cliente: number, id_compra: number){
         const resultado = await executarComandoSQL<ResultSetHeader>(
             `UPDATE compra
-            SET status = 'cancelado'
-            WHERE id_compra = ? AND id_cliente = ?`,
+            SET status = 'Cancelado'
+            WHERE id_compra = ? AND id_cliente = ? AND status = 'Em aberto'`,
             [id_compra, id_cliente]
         );
 
         if(resultado.affectedRows === 0){
-            return undefined
+            const compra = await this.listaCompraID(id_cliente, id_compra);
+            if (compra) throw new ErrorApp(409, 'Apenas compras em aberto podem ser canceladas.');
+            return undefined;
         }
 
         return this.listaCompraID(id_cliente, id_compra);
@@ -204,17 +122,17 @@ export class CompraRepository {
             linha.id_cliente,
             linha.data,
             linha.status,
-            linha.valor_total,
-            linha.sub_total,
-            linha.valor_frete,
+            Number(linha.valor_total),
+            Number(linha.sub_total),
+            Number(linha.valor_frete),
             linha.id_pagamento
         );
     }
 
-    async atualizaStatus(id_compra: number, status: string): Promise<Compra | undefined> {
+    async atualizaStatus(id_compra: number, status: string, statusAtual: string): Promise<Compra | undefined> {
         const resultado = await executarComandoSQL<ResultSetHeader>(
-            `UPDATE compra SET status = ? WHERE id_compra = ?`,
-            [status, id_compra]
+            `UPDATE compra SET status = ? WHERE id_compra = ? AND status = ?`,
+            [status, id_compra, statusAtual]
         );
 
         if (resultado.affectedRows === 0) return undefined;

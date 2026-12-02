@@ -41,11 +41,8 @@ export class CompraService {
 
     async cancelarCompra(id_cliente: number, id_compra: number){
         const compra = await this.listaCompraID(id_cliente, id_compra)
-        if(compra.status != 'Em aberto'){
+        if(compra.status !== 'Em aberto'){
             throw new ErrorApp(409, 'Apenas compras em aberto podem ser canceladas')
-        }
-        if(compra.id_cliente != id_cliente){
-            throw new ErrorApp(400, 'O esta compra nao pertence a este cliente.')
         }
         return this.compraRepository.cancelarCompra(id_cliente, id_compra)
     }
@@ -68,8 +65,15 @@ export class CompraService {
             throw new ErrorApp(404, 'Nao existe compra com este ID.');
         }
 
-        const novoStatus = compra.status === 'Em aberto' ? 'Encerrado' : 'Em aberto';
-        const atualizada = await this.compraRepository.atualizaStatus(id_compra, novoStatus);
+        const transicoes: Record<string, string> = {
+            'Em aberto': 'Encerrado'
+        };
+        const novoStatus = transicoes[compra.status];
+        if (!novoStatus) {
+            throw new ErrorApp(409, `A compra com status ${compra.status} nao pode ser encerrada por esta operacao.`);
+        }
+
+        const atualizada = await this.compraRepository.atualizaStatus(id_compra, novoStatus, compra.status);
         if (!atualizada) {
             throw new ErrorApp(404, 'Nao foi possivel atualizar o status da compra.');
         }
