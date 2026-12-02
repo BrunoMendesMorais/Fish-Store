@@ -18,6 +18,7 @@ router.post('/usuario/:id_cliente/carrinho/itens',autenticar, (req, res) => carr
 router.get('/usuario/:id_cliente/carrinho/itens',autenticar, (req, res) => carrinhoController.listaItens(req, res));
 router.patch('/usuario/:id_cliente/carrinho/itens/:id_item',autenticar, (req, res) => carrinhoController.atualizaQuantidade(req, res));
 router.delete('/usuario/:id_cliente/carrinho/itens/:id_item',autenticar,(req, res) => carrinhoController.removeItem(req, res));
+router.delete('/usuario/:id_cliente/carrinho/itens',autenticar,(req, res) => carrinhoController.limpaCarrinho(req, res));
 
 // Compras
 // router.post('/clientes/:id_cliente/compras', (req, res) => compraController.finalizaCompra(req, res));
