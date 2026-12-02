@@ -3,7 +3,7 @@ import { CarrinhoService } from '../services/carrinhoService';
 import { ErrorApp } from '../models/Error'
 
 export class CarrinhoController {
-    carrinhoService = new CarrinhoService();
+    carrinhoService = new CarrinhoService()
 
     async insereItem(req: Request, res: Response) {
         try {
