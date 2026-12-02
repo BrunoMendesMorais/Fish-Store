@@ -12,7 +12,8 @@ export class CategoriaRepository {
         return `
         CREATE TABLE IF NOT EXISTS categoria (
             id_categoria INT AUTO_INCREMENT PRIMARY KEY,
-            nome VARCHAR(100) NOT NULL
+            nome VARCHAR(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+            CONSTRAINT uq_categoria_nome UNIQUE (nome)
         ) ENGINE=InnoDB;
         `;
     }
@@ -58,7 +59,7 @@ export class CategoriaRepository {
 
     async existeCategoriaPorNome(nome: string): Promise<boolean>{
         const resultado = await executarComandoSQL(
-            `SELECT id_categoria from categoria WHERE nome = ?`,
+            `SELECT id_categoria from categoria WHERE LOWER(nome) = LOWER(?)`,
             [nome]
         );
 
@@ -70,7 +71,7 @@ export class CategoriaRepository {
         const resultado = await executarComandoSQL(
             `SELECT id_categoria
             FROM categoria
-            WHERE nome = ?
+            WHERE LOWER(nome) = LOWER(?)
             AND id_categoria <> ?`,
             [nome, id]
         );
@@ -95,7 +96,7 @@ export class CategoriaRepository {
     }
 
     async atualizarCategoria(categoria: Categoria): Promise<boolean>{
-        await executarComandoSQL(
+        const resultado = await executarComandoSQL<import('mysql2/promise').ResultSetHeader>(
             `UPDATE categoria
             SET nome = ?
             WHERE id_categoria = ?`,
@@ -105,14 +106,10 @@ export class CategoriaRepository {
             ]
         );
 
-        const resultado = await executarComandoSQL(
-            `SELECT id_categoria
-            FROM categoria
-            WHERE id_categoria = ?`,
-            [categoria.id_categoria]
-        );
+        if (resultado.affectedRows > 0) return true;
 
-        return resultado.length > 0;
+        const categoriaAtual = await this.listaCategoriaPorId(categoria.id_categoria);
+        return categoriaAtual !== null;
     }
 
     async possuiProdutosAssociados(id: number): Promise<boolean>{
@@ -128,19 +125,16 @@ export class CategoriaRepository {
     }
 
     async excluirCategoria(id: number): Promise<boolean>{
-        const possuiProdutos = await this.possuiProdutosAssociados(id);
-
-        if(possuiProdutos){
-            return false;
-        }
-
-        await executarComandoSQL(
+        const resultado = await executarComandoSQL<import('mysql2/promise').ResultSetHeader>(
             `DELETE FROM categoria
-            WHERE id_categoria = ?`,
+            WHERE id_categoria = ?
+            AND NOT EXISTS (
+                SELECT 1 FROM produto WHERE produto.id_categoria = categoria.id_categoria
+            )`,
             [id]
         );
 
-        return true;
+        return resultado.affectedRows > 0;
     }
 
 }

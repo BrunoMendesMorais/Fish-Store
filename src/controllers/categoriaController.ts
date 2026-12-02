@@ -34,11 +34,7 @@ export class CategoriaController{
                 ? erro.message
                 : 'Erro interno ao cadastrar categoria.';
 
-            const status = mensagem === 'Já existe uma categoria com esse nome.'
-                ? 409
-                : mensagem.includes('100')
-                    ? 400
-                    : 500;
+            const status = 500;
 
             return res.status(status).json({ mensagem });
         }
@@ -76,9 +72,7 @@ export class CategoriaController{
                 ? erro.message
                 : 'Erro interno ao buscar categoria';
             
-            const status = mensagem === "A categoria informada não foi encontrada"
-                ? 404
-                : 500;
+            const status = 500;
             
             return res.status(status).json({mensagem});
         }
@@ -111,20 +105,7 @@ export class CategoriaController{
                 ? erro.message
                 : 'Erro interno ao atualizar categoria';
             
-            let status = 500;
-
-            if(mensagem === 'Categoria não encontrada'){
-                status = 404;
-            } else if(
-                mensagem === "Já existe uma categoria com esse nome"
-            ) {
-                status = 409;
-            } else if(
-                mensagem.includes('obrigatório') ||
-                mensagem.includes('100')
-            ){
-                status = 400;
-            }
+            const status = 500;
 
             return res.status(status).json({mensagem});
         }
@@ -150,15 +131,7 @@ export class CategoriaController{
                 ? erro.message
                 : 'Erro interno ao excluir categoria';
             
-            let status = 500;
-
-            if(mensagem === 'Categoria não encontrada'){
-                status = 404;
-            } else if(
-                mensagem.includes('Produtos associados')
-            ) {
-                status = 409;
-            }
+            const status = 500;
 
             return res.status(status).json({mensagem})
         }

@@ -1,7 +1,5 @@
-import { promises } from "node:dns";
 import { Categoria } from "../models/Categoria";
 import { CategoriaRepository } from "../repositories/CategoriaRepository";
-import { error } from "node:console";
 
 export class CategoriaService{
 
@@ -46,7 +44,7 @@ export class CategoriaService{
     }
 
     async atualizarCategoria(id: number, nome: string,): Promise<boolean>{
-        const categoriaExistente = this.categoriaRepository.listaCategoriaPorId(id);
+        const categoriaExistente = await this.categoriaRepository.listaCategoriaPorId(id);
 
         if(!categoriaExistente){
             throw new Error("Categoria não encontrada");
@@ -66,7 +64,11 @@ export class CategoriaService{
         }
 
         const categoria = new Categoria(id, nome);
-        return await this.categoriaRepository.atualizarCategoria(categoria);
+        const atualizado = await this.categoriaRepository.atualizarCategoria(categoria);
+        if (!atualizado) {
+            throw new Error('Categoria nao encontrada');
+        }
+        return atualizado;
     }
 
     async excluirCategoria(id: number): Promise<boolean>{
@@ -81,7 +83,15 @@ export class CategoriaService{
             throw new Error("Não é possível excluir uma categoria que possui produtos associados");
         }
         
-        return await this.categoriaRepository.excluirCategoria(id)
+        const excluida = await this.categoriaRepository.excluirCategoria(id);
+        if (!excluida) {
+            const aindaExiste = await this.categoriaRepository.listaCategoriaPorId(id);
+            if (!aindaExiste) {
+                throw new Error('Categoria nao encontrada');
+            }
+            throw new Error('Nao e possivel excluir uma categoria que possui produtos associados');
+        }
+        return true;
     }
 
 
