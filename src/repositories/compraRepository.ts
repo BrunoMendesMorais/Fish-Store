@@ -190,6 +190,34 @@ export class CompraRepository {
         return this.listaCompraID(id_cliente, id_compra);
     }
 
-    async atualizaStatus(){
+    async listaCompraPorId(id_compra: number): Promise<Compra | undefined> {
+        const linhas = await executarComandoSQL<RowDataPacket[]>(
+            `SELECT * FROM compra WHERE id_compra = ?`,
+            [id_compra]
+        );
+
+        if (linhas.length === 0) return undefined;
+
+        const linha = linhas[0];
+        return new Compra(
+            linha.id_compra,
+            linha.id_cliente,
+            linha.data,
+            linha.status,
+            linha.valor_total,
+            linha.sub_total,
+            linha.valor_frete,
+            linha.id_pagamento
+        );
+    }
+
+    async atualizaStatus(id_compra: number, status: string): Promise<Compra | undefined> {
+        const resultado = await executarComandoSQL<ResultSetHeader>(
+            `UPDATE compra SET status = ? WHERE id_compra = ?`,
+            [status, id_compra]
+        );
+
+        if (resultado.affectedRows === 0) return undefined;
+        return this.listaCompraPorId(id_compra);
     }
 }

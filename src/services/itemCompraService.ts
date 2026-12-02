@@ -18,6 +18,6 @@ export class ItemCompraService {
         if (!compra) {
             throw new Error('Compra nao encontrada.', { cause: 404 });
         }
-        return this.itemCompraRepository.listaItens(id_compra);
+        return this.itemCompraRepository.listaItens(id_cliente, id_compra);
     }
 }

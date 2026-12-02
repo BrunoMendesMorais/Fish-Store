@@ -43,10 +43,14 @@ export class ItemCompraRepository {
         )
     }
 
-    async listaItens(id_compra: number): Promise<ItemCompra[]> {
+    async listaItens(id_cliente: number, id_compra: number): Promise<ItemCompra[]> {
         const [linhas] = await banco.execute<RowDataPacket[]>(
-            "SELECT * FROM Item_Compra WHERE id_compra = ? ORDER BY id_item",
-            [id_compra]
+            `SELECT item_compra.*
+             FROM item_compra
+             INNER JOIN compra ON compra.id_compra = item_compra.id_compra
+             WHERE compra.id_cliente = ? AND compra.id_compra = ?
+             ORDER BY item_compra.id_item`,
+            [id_cliente, id_compra]
         )
 
         const itens: ItemCompra[] = linhas.map((linha: any) => {
