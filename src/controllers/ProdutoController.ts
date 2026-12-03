@@ -8,7 +8,7 @@ export class ProdutoController{
 
             if (id_categoria){
                 const id = Number(id_categoria)
-                if(isNaN(id)){
+                if(!Number.isInteger(id) || id <= 0){
                     return res.status(400).json({ mensagem: "id_categoria inválido." })
                 }
                 const produtos = await ProdutoService.listarProdutosPorCategoria(id)
@@ -27,7 +27,7 @@ export class ProdutoController{
         try{
             const id = Number(req.params.id_produto)
 
-            if(isNaN(id)){
+            if(!Number.isInteger(id) || id <= 0){
                 return res.status(400).json({ mensagem: "ID inválido." })
             }
 
@@ -47,9 +47,15 @@ export class ProdutoController{
             if(
                 typeof nome !== "string" || !nome.trim() ||
                 typeof preco_unidade !== "number" ||
+                !Number.isFinite(preco_unidade) || preco_unidade < 0 ||
                 typeof preco_final_unidade !== "number" ||
+                !Number.isFinite(preco_final_unidade) || preco_final_unidade < 0 ||
                 typeof id_categoria !== "number" ||
-                typeof estoque !== "number"
+                !Number.isInteger(id_categoria) || id_categoria <= 0 ||
+                typeof estoque !== "number" ||
+                !Number.isInteger(estoque) || estoque < 0 ||
+                (desconto !== undefined && (typeof desconto !== "number" || !Number.isFinite(desconto) || desconto < 0)) ||
+                (status !== undefined && (typeof status !== "string" || !["ativo", "inativo"].includes(status.trim())))
             ){
                 return res.status(400).json({
                     mensagem: "nome, preco_unidade, preco_final_unidade, id_categoria e estoque são obrigatórios."
@@ -78,18 +84,30 @@ export class ProdutoController{
         try{
             const id = Number(req.params.id_produto)
 
-            if(isNaN(id)){
+            if(!Number.isInteger(id) || id <= 0){
                 return res.status(400).json({ mensagem: "ID inválido." })
             }
 
             const { nome, descricao, preco_unidade, preco_final_unidade, desconto, id_categoria, estoque, status } = req.body
 
+            const produtoAtual = await ProdutoService.listarProdutoPorId(id)
+            const nomeAtualizado = nome === undefined ? produtoAtual.nome : nome
+            const precoUnidadeAtualizado = preco_unidade === undefined ? produtoAtual.preco_unidade : preco_unidade
+            const precoFinalAtualizado = preco_final_unidade === undefined ? produtoAtual.preco_final_unidade : preco_final_unidade
+            const categoriaAtualizada = id_categoria === undefined ? produtoAtual.id_categoria : id_categoria
+            const estoqueAtualizado = estoque === undefined ? produtoAtual.estoque : estoque
+            const descontoAtualizado = desconto === undefined ? produtoAtual.desconto : desconto
+            const descricaoAtualizada = descricao === undefined ? produtoAtual.descricao : descricao
+
             if(
-                typeof nome !== "string" || !nome.trim() ||
-                typeof preco_unidade !== "number" ||
-                typeof preco_final_unidade !== "number" ||
-                typeof id_categoria !== "number" ||
-                typeof estoque !== "number"
+                typeof nomeAtualizado !== "string" || !nomeAtualizado.trim() ||
+                typeof precoUnidadeAtualizado !== "number" || !Number.isFinite(precoUnidadeAtualizado) || precoUnidadeAtualizado < 0 ||
+                typeof precoFinalAtualizado !== "number" || !Number.isFinite(precoFinalAtualizado) || precoFinalAtualizado < 0 ||
+                typeof categoriaAtualizada !== "number" || !Number.isInteger(categoriaAtualizada) || categoriaAtualizada <= 0 ||
+                typeof estoqueAtualizado !== "number" || !Number.isInteger(estoqueAtualizado) || estoqueAtualizado < 0 ||
+                typeof descontoAtualizado !== "number" || !Number.isFinite(descontoAtualizado) || descontoAtualizado < 0 ||
+                (descricao !== undefined && descricao !== null && typeof descricao !== "string") ||
+                (status !== undefined && (typeof status !== "string" || !["ativo", "inativo"].includes(status.trim())))
             ){
                 return res.status(400).json({
                     mensagem: "nome, preco_unidade, preco_final_unidade, id_categoria e estoque são obrigatórios."
@@ -98,14 +116,14 @@ export class ProdutoController{
 
             const produto = await ProdutoService.atualizar(
                 id,
-                nome.trim(),
-                preco_unidade,
-                preco_final_unidade,
-                id_categoria,
-                estoque,
-                typeof desconto === "number" ? desconto : 0,
-                typeof descricao === "string" ? descricao.trim() : undefined,
-                typeof status === "string" && status.trim() ? status.trim() : "ativo"
+                nomeAtualizado.trim(),
+                precoUnidadeAtualizado,
+                precoFinalAtualizado,
+                categoriaAtualizada,
+                estoqueAtualizado,
+                descontoAtualizado,
+                descricaoAtualizada === null ? undefined : typeof descricaoAtualizada === "string" ? descricaoAtualizada.trim() : undefined,
+                typeof status === "string" && status.trim() ? status.trim() : undefined
             )
 
             return res.status(200).json({ mensagem: "Produto atualizado com sucesso.", produto })
@@ -136,7 +154,7 @@ export class ProdutoController{
     async atualizarStatus(req: Request, res: Response): Promise<Response> {
         try {
             const id = Number(req.params.id_produto)
-            if (isNaN(id)) {
+            if (!Number.isInteger(id) || id <= 0) {
                 return res.status(400).json({ mensagem: "ID inválido." })
             }
     
@@ -159,13 +177,13 @@ export class ProdutoController{
     async atualizarEstoque(req: Request, res: Response): Promise<Response>{
         try {
             const id = Number(req.params.id_produto)
-            if (isNaN(id)){
+            if (!Number.isInteger(id) || id <= 0){
                 return res.status(400).json({ mensagem: "ID inválido." })
             }
     
             const { estoque } = req.body
     
-            if (typeof estoque !== "number"){
+            if (typeof estoque !== "number" || !Number.isInteger(estoque) || estoque < 0){
                 return res.status(400).json({ mensagem: "O campo estoque é obrigatório e deve ser um número." })
             }
     

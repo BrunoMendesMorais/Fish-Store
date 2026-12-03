@@ -49,7 +49,7 @@ export class ProdutoRepository {
 
     async listaProduto(): Promise<Produto[]>{
         const linhas = await executarComandoSQL(
-            `SELECT * FROM produto`,
+            `SELECT * FROM produto WHERE status = 'ativo' AND estoque > 0`,
             []
         )
         return linhas.map((linha: any) => this.mapearProduto(linha))
@@ -65,7 +65,7 @@ export class ProdutoRepository {
 
     async listaProdutoPorCategoria(id_categoria: number): Promise<Produto[]>{
         const linhas = await executarComandoSQL(
-            `SELECT * FROM produto WHERE id_categoria = ?`,
+            `SELECT * FROM produto WHERE id_categoria = ? AND status = 'ativo' AND estoque > 0`,
             [id_categoria]
         )
         return linhas.map((linha: any) => this.mapearProduto(linha))
@@ -125,10 +125,21 @@ export class ProdutoRepository {
     }
 
     async deletarProduto(id: number): Promise<boolean>{
-        await executarComandoSQL(
-            "DELETE FROM produto WHERE id_produto = ?",
+        const pedidos = await executarComandoSQL<any[]>(
+            "SELECT id_item FROM item_compra WHERE id_produto = ? LIMIT 1",
             [id]
-        );
+        )
+
+        if (pedidos.length > 0) {
+            await executarComandoSQL(
+                "UPDATE produto SET status = 'inativo' WHERE id_produto = ?",
+                [id]
+            )
+            return true
+        }
+
+        await executarComandoSQL("DELETE FROM produto_img WHERE id_produto = ?", [id])
+        await executarComandoSQL("DELETE FROM produto WHERE id_produto = ?", [id])
 
         const resultado = await executarComandoSQL(
             "SELECT id_produto FROM produto WHERE id_produto = ?",

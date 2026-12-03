@@ -20,7 +20,8 @@ class ProdutoService{
 
         const imagens = await this.produtoImgRepository.listaImagensPorProduto(id)
 
-        return { ...produto, imagens }
+        const disponivel = produto.status === "ativo" && produto.estoque > 0
+        return { ...produto, disponivel, imagens }
     }
 
     async listarProdutosPorCategoria(id_categoria: number){
@@ -35,13 +36,22 @@ class ProdutoService{
         estoque: number,
         desconto: number = 0,
         descricao?: string,
-        status: string = "ativo"
+        status?: string
     ){
-        if (preco_unidade < 0 || preco_final_unidade < 0){
+        if (!Number.isFinite(preco_unidade) || !Number.isFinite(preco_final_unidade) || preco_unidade < 0 || preco_final_unidade < 0){
             throw new Error("O preço não pode ser negativo")
         }
-        if (estoque < 0){
+        if (!Number.isInteger(estoque) || estoque < 0){
             throw new Error("O estoque não pode ser negativo")
+        }
+        if (!Number.isFinite(desconto) || desconto < 0){
+            throw new Error("O desconto nÃ£o pode ser negativo")
+        }
+        if (!Number.isInteger(id_categoria) || id_categoria <= 0){
+            throw new Error("Categoria invÃ¡lida")
+        }
+        if (!['ativo', 'inativo'].includes(status ?? "ativo")){
+            throw new Error("Status invÃ¡lido. Use 'ativo' ou 'inativo'")
         }
         const novoProduto = new Produto(
             0,
@@ -52,7 +62,7 @@ class ProdutoService{
             desconto,
             id_categoria,
             estoque,
-            status
+            status ?? "ativo"
         )
 
         const produtoCadastrado = await this.produtoRepository.cadastrarProduto(novoProduto)
@@ -72,17 +82,26 @@ class ProdutoService{
         estoque: number,
         desconto: number = 0,
         descricao?: string,
-        status: string = "ativo"
+        status?: string
     ){
         const produtoExistente = await this.produtoRepository.listaProdutoPorId(id)
         if (!produtoExistente){
             throw new Error("Produto não encontrado")
         }
-        if (preco_unidade < 0 || preco_final_unidade < 0){
+        if (!Number.isFinite(preco_unidade) || !Number.isFinite(preco_final_unidade) || preco_unidade < 0 || preco_final_unidade < 0){
             throw new Error("O preço não pode ser negativo")
         }
-        if (estoque < 0){
+        if (!Number.isInteger(estoque) || estoque < 0){
             throw new Error("O estoque não pode ser negativo")
+        }
+        if (!Number.isFinite(desconto) || desconto < 0){
+            throw new Error("O desconto nÃ£o pode ser negativo")
+        }
+        if (!Number.isInteger(id_categoria) || id_categoria <= 0){
+            throw new Error("Categoria invÃ¡lida")
+        }
+        if (status !== undefined && !['ativo', 'inativo'].includes(status)){
+            throw new Error("Status invÃ¡lido. Use 'ativo' ou 'inativo'")
         }
 
         const produtoAtualizado = new Produto(
@@ -94,7 +113,7 @@ class ProdutoService{
             desconto,
             id_categoria,
             estoque,
-            status
+            status ?? produtoExistente.status
         ) 
 
         const sucesso = await this.produtoRepository.atualizarProduto(produtoAtualizado)
@@ -112,8 +131,6 @@ class ProdutoService{
         if (!produtoExistente) {
             throw new Error("Produto não encontrado")
         }
-
-        await this.produtoImgRepository.deletarImagensPorProduto(id)
 
         const sucesso = await this.produtoRepository.deletarProduto(id)
 
@@ -149,7 +166,7 @@ class ProdutoService{
             throw new Error("Produto não encontrado")
         }
     
-        if (estoque < 0){
+        if (!Number.isInteger(estoque) || estoque < 0){
             throw new Error("O estoque não pode ser negativo")
         }
     
