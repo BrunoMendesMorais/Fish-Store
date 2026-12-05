@@ -7,12 +7,11 @@ import { ErrorApp } from '../models/Error';
 export interface AuthRequest extends Request {
     usuarioId?: number;
 }
-
+//Ainda preciso testar, meu postman não está funcionando
 export async function autenticar(req: AuthRequest, res: Response,next: NextFunction) {
-    const usuarioRepository: UsuarioRepository = UsuarioRepository.getInstance()
+    const usuarioRepository = UsuarioRepository.getInstance();
 
-    const token = req.headers.authorization?.split(' ')[0];
-
+    const token = req.cookies?.token;
 
     if (!token) {
         return res.status(401).json({
@@ -21,24 +20,30 @@ export async function autenticar(req: AuthRequest, res: Response,next: NextFunct
     }
 
     try {
-        
-        const dados = jwt.verify(token, process.env.JWT_SECRET!) as {
-            id: number,
-            token: string
+        const segr = process.env.JWT_SECRET;
+
+        if (!segr) {
+            throw new Error('JWT_SECRET não configurado');
+        }
+
+        const dados = jwt.verify(token, segr) as {
+            id: number;
+            token: string;
         };
 
-        const usuarioToken = await(usuarioRepository.getToken(dados.id))
+        const usuarioToken = await usuarioRepository.getToken(dados.id);
 
-        if(!usuarioToken || (dados.token != usuarioToken))
-            throw new ErrorApp(401, "Token inválido");
+        if (!usuarioToken || dados.token !== usuarioToken) {
+            throw new ErrorApp(401, 'Token inválido');
+        }
 
         req.usuarioId = dados.id;
 
-        next();
+        return next();
 
     } catch {
         return res.status(401).json({
-            mensagem: 'Token inválido'
+            mensagem: 'Token inválido ou expirado'
         });
     }
 }
