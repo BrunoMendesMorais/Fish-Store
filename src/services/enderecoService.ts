@@ -15,10 +15,8 @@ export class EnderecoService {
         if (typeof valor !== 'string' || valor.trim() === '') {
             throw new Error(`${nome} e obrigatorio.`, { cause: 400 });
         }
-        if (valor.trim().length > tamanhoMaximo) {
-            throw new Error(`${nome} deve ter no maximo ${tamanhoMaximo} caracteres.`, { cause: 400 });
-        }
-        return valor.trim();
+        if (valor.trim().length > tamanhoMaximo) {throw new Error(`${nome} deve ter no maximo ${tamanhoMaximo} caracteres.`, { cause: 400 });}
+        return  valor.trim();
     }
 
     // Valida o corpo da requisição e devolve os dados já limpos
