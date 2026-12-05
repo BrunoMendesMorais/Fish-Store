@@ -5,6 +5,7 @@ import { ItemCompraController } from '../controllers/itemCompraController';
 import { EnderecoController } from '../controllers/enderecoController';
 import { usuarioController } from '../controllers/UsuarioContoller';
 import { autenticar } from '../services/AutenticacaoService';
+import { categoriaController } from '../controllers/categoriaController';
 
 const router = Router();
 
@@ -44,5 +45,12 @@ router.get('/clientes/:id_cliente/enderecos', (req, res) => enderecoController.l
 router.get('/clientes/:id_cliente/enderecos/:id_endereco', (req, res) => enderecoController.buscaEnderecoID(req, res));
 router.put('/clientes/:id_cliente/enderecos/:id_endereco', (req, res) => enderecoController.atualizaEndereco(req, res));
 router.delete('/clientes/:id_cliente/enderecos/:id_endereco', (req, res) => enderecoController.removeEndereco(req, res));
+
+// Categorias
+router.get('/categorias', (req, res) => categoriaController.listar(req, res));
+router.get('/categorias/:id', (req, res) => categoriaController.buscarPorId(req, res));
+router.post('/categorias', (req, res) => categoriaController.cadastrar(req, res));
+router.put('/categorias/:id', (req, res) => categoriaController.atualizar(req, res));
+router.delete('/categorias/:id', (req, res) => categoriaController.excluir(req, res));
 
 export default router;
