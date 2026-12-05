@@ -14,18 +14,19 @@ const itemCompraController = new ItemCompraController();
 const enderecoController = new EnderecoController();
 
 // Carrinho
-router.post('/clientes/:id_cliente/carrinho/itens', (req, res) => carrinhoController.insereItem(req, res));
-router.get('/clientes/:id_cliente/carrinho/itens', (req, res) => carrinhoController.listaItens(req, res));
-router.patch('/clientes/:id_cliente/carrinho/itens/:id_item', (req, res) => carrinhoController.atualizaQuantidade(req, res));
-router.delete('/clientes/:id_cliente/carrinho/itens/:id_item', (req, res) => carrinhoController.removeItem(req, res));
+router.post('/usuario/:id_cliente/carrinho/itens',autenticar, (req, res) => carrinhoController.insereItem(req, res));
+router.get('/usuario/:id_cliente/carrinho/itens',autenticar, (req, res) => carrinhoController.listaItens(req, res));
+router.patch('/usuario/:id_cliente/carrinho/itens/:id_item',autenticar, (req, res) => carrinhoController.atualizaQuantidade(req, res));
+router.delete('/usuario/:id_cliente/carrinho/itens/:id_item',autenticar,(req, res) => carrinhoController.removeItem(req, res));
+router.delete('/usuario/:id_cliente/carrinho/itens',autenticar,(req, res) => carrinhoController.limpaCarrinho(req, res));
 
 // Compras
 // router.post('/clientes/:id_cliente/compras', (req, res) => compraController.finalizaCompra(req, res));
-router.get('/clientes/:id_cliente/compras', (req, res) => compraController.listaCompras(req, res));
-router.get('/clientes/:id_cliente/compras/:id_compra', (req, res) => compraController.listaCompraID(req, res));
-router.get('/clientes/:id_cliente/compras/:id_compra/itens', (req, res) => itemCompraController.listaItens(req, res));
-// router.patch('/clientes/:id_cliente/compras/:id_compra/cancelamento', (req, res) => compraController.cancelarCompra(req, res));
-// router.patch('/clientes/:id_cliente/compras/:id_compra/status', (req, res) => compraController.atualizaStatus(req, res));
+router.get('/usuario/:id_cliente/compras',autenticar, (req, res) => compraController.listaCompras(req, res));
+router.get('/usuario/:id_cliente/compras/:id_compra',autenticar, (req, res) => compraController.listaCompraID(req, res));
+router.get('/usuario/:id_cliente/compras/:id_compra/itens',autenticar, (req, res) => itemCompraController.listaItens(req, res));
+router.patch('/usuario/:id_cliente/compras/:id_compra/cancelamento',autenticar, (req, res) => compraController.cancelarCompra(req, res));
+router.patch('/usuario/:id_cliente/compras/:id_compra/status',autenticar, (req, res) => compraController.atualizaStatus(req, res));
 
 //Usuario autenticacao
 router.post('/login', (req, res) => usuarioController.login(req, res));

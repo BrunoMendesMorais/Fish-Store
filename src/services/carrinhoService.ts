@@ -17,15 +17,39 @@ export class CarrinhoService {
             throw new ErrorApp(400,'quantidade deve ser um inteiro positivo valido.');
         }
 
+        const produto = await this.carrinhoRepository.validaProdutoCarrinho(dados.id_produto);
+        if (!produto || produto.status !== 'ativo' || produto.estoque <= 0) {
+            throw new ErrorApp(409, 'Produto indisponivel para compra.');
+        }
+
+        const existente = await this.carrinhoRepository.buscaPorProduto(id_cliente, dados.id_produto);
+        const quantidadeTotal = (existente?.quantidade ?? 0) + dados.quantidade;
+        if (quantidadeTotal > produto.estoque) {
+            throw new ErrorApp(409, 'Quantidade solicitada maior que o estoque disponivel.');
+        }
+
         const item = new Carrinho(0, id_cliente, dados.id_produto, dados.quantidade);
-        return this.carrinhoRepository.insereItem(item);
+        let salvo: Carrinho;
+        if (existente) {
+            const atualizado = await this.carrinhoRepository.somaQuantidade(id_cliente, dados.id_produto, dados.quantidade);
+            if (!atualizado) throw new ErrorApp(404, 'Item do carrinho nao encontrado.');
+            salvo = atualizado;
+        } else {
+            salvo = await this.carrinhoRepository.insereItem(item);
+        }
+        const resposta = new Carrinho(salvo.id_item, id_cliente, dados.id_produto, quantidadeTotal);
+        resposta.preco_final_unidade = Number(produto.preco_final_unidade);
+        resposta.estoque = produto.estoque;
+        resposta.status_produto = produto.status;
+        resposta.subtotal = Number((quantidadeTotal * Number(produto.preco_final_unidade)).toFixed(2));
+        return resposta;
     }
 
     async listaItens(id_cliente: number): Promise<Carrinho[]> {
         if (!Number.isInteger(id_cliente) || id_cliente <= 0 || id_cliente > 2147483647) {
             throw new ErrorApp(400,'id_cliente deve ser um inteiro positivo valido.');
         }
-        return this.carrinhoRepository.listaItens(id_cliente);
+        return this.carrinhoRepository.listaItensDetalhados(id_cliente);
     }
 
     async atualizaQuantidade(id_cliente: number, id_item: number, dados: Carrinho): Promise<void> {
@@ -40,7 +64,7 @@ export class CarrinhoService {
         }
         const atualizado = await this.carrinhoRepository.atualizaQuantidade(id_cliente, id_item, dados.quantidade);
         if (!atualizado) {
-            throw new ErrorApp(400,'Item do carrinho nao encontrado.');
+            throw new ErrorApp(404,'Item do carrinho nao encontrado.');
         }
     }
 
@@ -53,7 +77,14 @@ export class CarrinhoService {
         }
         const removido = await this.carrinhoRepository.removeItem(id_cliente, id_item);
         if (!removido) {
-            throw new ErrorApp(400,'Item do carrinho nao encontrado');
+            throw new ErrorApp(404,'Item do carrinho nao encontrado');
         }
+    }
+
+    async limpaCarrinho(id_cliente: number): Promise<void> {
+        if (!Number.isInteger(id_cliente) || id_cliente <= 0 || id_cliente > 2147483647) {
+            throw new ErrorApp(400,'id_cliente deve ser um inteiro positivo valido.');
+        }
+        await this.carrinhoRepository.limpaCarrinhoDoCliente(id_cliente);
     }
 }

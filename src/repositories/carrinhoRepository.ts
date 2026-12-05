@@ -3,6 +3,16 @@ import { PoolConnection, ResultSetHeader, RowDataPacket } from 'mysql2/promise';
 import { executarComandoSQL } from '../database/mysql';
 import { Carrinho } from '../models/carrinho';
 
+export type ItemCarrinhoDetalhado = Carrinho & {
+    nome: string;
+    preco_unidade: number;
+    preco_final_unidade: number;
+    desconto: number;
+    estoque: number;
+    status_produto: string;
+    subtotal: number;
+};
+
 export class CarrinhoRepository {
     private static instance: CarrinhoRepository;
 
@@ -55,6 +65,67 @@ export class CarrinhoRepository {
         );
     }
 
+    async buscaPorProduto(id_cliente: number, id_produto: number): Promise<Carrinho | undefined> {
+        const linhas = await executarComandoSQL<RowDataPacket[]>(
+            `SELECT * FROM carrinho_itens
+            WHERE id_cliente = ? AND id_produto = ?`,
+            [id_cliente, id_produto]
+        );
+
+        if (linhas.length === 0) return undefined;
+
+        const linha = linhas[0];
+        return new Carrinho(linha.id_item, linha.id_cliente, linha.id_produto, linha.quantidade);
+    }
+
+    async validaProdutoCarrinho(id_produto: number): Promise<RowDataPacket | undefined> {
+        const linhas = await executarComandoSQL<RowDataPacket[]>(
+            `SELECT id_produto, preco_final_unidade, estoque, status
+            FROM produto WHERE id_produto = ?`,
+            [id_produto]
+        );
+        return linhas[0];
+    }
+
+    async listaItensDetalhados(id_cliente: number): Promise<ItemCarrinhoDetalhado[]> {
+        const linhas = await executarComandoSQL<RowDataPacket[]>(
+            `SELECT carrinho_itens.id_item, carrinho_itens.id_cliente,
+                carrinho_itens.id_produto, carrinho_itens.quantidade,
+                produto.nome, produto.preco_unidade, produto.preco_final_unidade,
+                produto.desconto, produto.estoque, produto.status AS status_produto,
+                (carrinho_itens.quantidade * produto.preco_final_unidade) AS subtotal
+            FROM carrinho_itens
+            INNER JOIN produto ON produto.id_produto = carrinho_itens.id_produto
+            WHERE carrinho_itens.id_cliente = ?
+            ORDER BY carrinho_itens.id_item`,
+            [id_cliente]
+        );
+
+        return linhas.map((linha) => ({
+            id_item: linha.id_item,
+            id_cliente: linha.id_cliente,
+            id_produto: linha.id_produto,
+            quantidade: linha.quantidade,
+            nome: linha.nome,
+            preco_unidade: Number(linha.preco_unidade),
+            preco_final_unidade: Number(linha.preco_final_unidade),
+            desconto: Number(linha.desconto),
+            estoque: linha.estoque,
+            status_produto: linha.status_produto,
+            subtotal: Number(linha.subtotal)
+        }));
+    }
+
+    async somaQuantidade(id_cliente: number, id_produto: number, quantidade: number): Promise<Carrinho | undefined> {
+        await executarComandoSQL<ResultSetHeader>(
+            `UPDATE carrinho_itens
+            SET quantidade = quantidade + ?
+            WHERE id_cliente = ? AND id_produto = ?`,
+            [quantidade, id_cliente, id_produto]
+        );
+        return this.buscaPorProduto(id_cliente, id_produto);
+    }
+
     async listaItens(id_cliente: number, conexao?: PoolConnection): Promise<Carrinho[]> {
         let sql = `
             SELECT * FROM carrinho_itens
@@ -76,6 +147,35 @@ export class CarrinhoRepository {
                 linha.quantidade
             );
         });
+    }
+
+    async listaItensDetalhadosComLock(id_cliente: number, conexao: PoolConnection): Promise<(ItemCarrinhoDetalhado & { preco_unidade: number; preco_final_unidade: number; desconto: number; estoque: number; status_produto: string; subtotal: number; nome: string; })[]> {
+        const linhas = await executarComandoSQL<RowDataPacket[]>(
+            `SELECT carrinho_itens.id_item, carrinho_itens.id_cliente,
+                carrinho_itens.id_produto, carrinho_itens.quantidade,
+                produto.nome, produto.preco_unidade, produto.preco_final_unidade,
+                produto.desconto, produto.estoque, produto.status AS status_produto,
+                (carrinho_itens.quantidade * produto.preco_final_unidade) AS subtotal
+            FROM carrinho_itens
+            INNER JOIN produto ON produto.id_produto = carrinho_itens.id_produto
+            WHERE carrinho_itens.id_cliente = ?
+            ORDER BY carrinho_itens.id_item FOR UPDATE`,
+            [id_cliente], conexao
+        );
+
+        return linhas.map((linha) => ({
+            id_item: linha.id_item,
+            id_cliente: linha.id_cliente,
+            id_produto: linha.id_produto,
+            quantidade: linha.quantidade,
+            nome: linha.nome,
+            preco_unidade: Number(linha.preco_unidade),
+            preco_final_unidade: Number(linha.preco_final_unidade),
+            desconto: Number(linha.desconto),
+            estoque: linha.estoque,
+            status_produto: linha.status_produto,
+            subtotal: Number(linha.subtotal)
+        }));
     }
 
     async atualizaQuantidade(id_cliente: number,id_item: number,quantidade: number): Promise<boolean> {
@@ -103,6 +203,13 @@ export class CarrinhoRepository {
         await executarComandoSQL(
             `DELETE FROM carrinho_itens WHERE id_cliente = ?`,
             [id_cliente], conexao
+        );
+    }
+
+    async limpaCarrinhoDoCliente(id_cliente: number): Promise<void> {
+        await executarComandoSQL(
+            `DELETE FROM carrinho_itens WHERE id_cliente = ?`,
+            [id_cliente]
         );
     }
 }

@@ -1,26 +1,17 @@
-import { Request, Response } from 'express';
+import { Response } from 'express';
 import { CompraService } from '../services/compraService';
 import { ErrorApp } from '../models/Error';
+import { AuthRequest } from '../services/AutenticacaoService'
 
 export class CompraController {
     compraService = new CompraService();
+    
 
-    // async finalizaCompra(req: Request, res: Response) {
-    //     try {
-    //         const compra = await this.compraService.finalizaCompra(Number(req.params.id_cliente));
-    //         res.status(201).json(compra);
-    //     } catch (erro) {
-    //         if (erro instanceof Error && (erro.cause === 400 || erro.cause === 409)) {
-    //             res.status(erro.cause).json({ message: erro.message });
-    //         } else {
-    //             console.error(erro);
-    //             res.status(500).json({ message: 'Erro ao finalizar compra.' });
-    //         }
-    //     }
-    // }
-
-    async listaCompras(req: Request, res: Response) {
+    async listaCompras(req: AuthRequest, res: Response) {
         try {
+            if (Number(req.params.id_cliente) !== req.usuarioId) {
+                throw new ErrorApp(403, 'O ID do cliente na URL deve corresponder ao usuário autenticado.');
+            }
             const compras = await this.compraService.listaCompras(Number(req.params.id_cliente));
             res.status(200).json(compras);
         } catch (erro) {
@@ -33,8 +24,11 @@ export class CompraController {
         }
     }
 
-    async listaCompraID(req: Request, res: Response) {
+    async listaCompraID(req: AuthRequest, res: Response) {
         try {
+            if (Number(req.params.id_cliente) !== req.usuarioId) {
+                throw new ErrorApp(403, 'O ID do cliente na URL deve corresponder ao usuário autenticado.');
+            }
             const compra = await this.compraService.listaCompraID(Number(req.params.id_cliente), Number(req.params.id_compra));
             res.status(200).json(compra);
         } catch (erro) {
@@ -47,9 +41,9 @@ export class CompraController {
         }
     }
 
-    async cancelarCompra(req: Request, res: Response){
+    async cancelarCompra(req: AuthRequest, res: Response){
         try {
-            const compra = await this.compraService.cancelarCompra(Number(req.params.id_cliente), Number(req.params.id_compra))
+            const compra = await this.compraService.cancelarCompra(Number(req.usuarioId), Number(req.params.id_compra))
             res.status(200).json(compra)
         } catch(erro) {
             if(erro instanceof ErrorApp)
@@ -61,10 +55,10 @@ export class CompraController {
         }
     }
 
-    async atualizaStatus(req: Request, res: Response){
+    async atualizaStatus(req: AuthRequest, res: Response){
         try {
-            const compra = this.compraService.atualizaStatus(Number(req.params.id_compra))
-            res.status(201).json(compra)
+            const compra = await this.compraService.atualizaStatus(Number(req.usuarioId), Number(req.params.id_compra));
+            res.status(200).json(compra)
         } catch(erro) {
             if(erro instanceof ErrorApp)
                 res.status(erro.status).json(erro.message)
