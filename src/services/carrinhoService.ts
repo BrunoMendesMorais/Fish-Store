@@ -62,6 +62,11 @@ export class CarrinhoService {
         if (!dados || !Number.isInteger(dados.quantidade) || dados.quantidade <= 0 || dados.quantidade > 2147483647) {
             throw new ErrorApp(400,'quantidade deve ser um inteiro positivo valido.');
         }
+        const produto = await this.carrinhoRepository.validaItemProduto(id_cliente, id_item);
+        if (!produto) throw new ErrorApp(404, 'Item do carrinho não encontrado.');
+        if (produto.status !== 'ativo' || dados.quantidade > produto.estoque) {
+            throw new ErrorApp(409, 'Quantidade indisponível no estoque.');
+        }
         const atualizado = await this.carrinhoRepository.atualizaQuantidade(id_cliente, id_item, dados.quantidade);
         if (!atualizado) {
             throw new ErrorApp(404,'Item do carrinho nao encontrado.');

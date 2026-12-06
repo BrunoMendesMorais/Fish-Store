@@ -77,7 +77,7 @@ export class CarrinhoController {
     async limpaCarrinho(req: AuthRequest, res: Response) {
         try {
             if (Number(req.params.id_cliente) !== req.usuarioId) {
-                throw new ErrorApp(403, 'O ID do cliente na URL deve corresponder ao usuÃ¡rio autenticado.');
+                throw new ErrorApp(403, 'O ID do cliente na URL deve corresponder ao usuário autenticado.');
             }
             await this.carrinhoService.limpaCarrinho(Number(req.params.id_cliente));
             res.status(204).end();

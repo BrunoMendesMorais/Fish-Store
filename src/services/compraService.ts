@@ -6,17 +6,14 @@ import { UsuarioRepository } from '../repositories/UsuarioRepository';
 export class CompraService {
     compraRepository = CompraRepository.getInstance()
 
-
-    // async finalizaCompra(id_cliente: number): Promise<Compra> {
-    //     if (!Number.isInteger(id_cliente) || id_cliente <= 0 || id_cliente > 2147483647) {
-    //         throw new Error('id_cliente deve ser um inteiro positivo valido.', { cause: 400 });
-    //     }
-    //     const compra = await this.compraRepository.finalizaCompra(id_cliente);
-    //     if (!compra) {
-    //         throw new Error('O carrinho esta vazio.', { cause: 409 });
-    //     }
-    //     return compra;
-    // }
+    async finalizarCompra(id_cliente: number, id_pagamento: number, id_endereco: number): Promise<Compra> {
+        for (const [id, nome] of [[id_cliente, 'id_cliente'], [id_pagamento, 'id_pagamento'], [id_endereco, 'id_endereco']] as [number, string][]) {
+            if (!Number.isInteger(id) || id <= 0 || id > 2147483647) {
+                throw new ErrorApp(400, `${nome} deve ser um inteiro positivo válido.`);
+            }
+        }
+        return this.compraRepository.finalizarCompra(id_cliente, id_pagamento, id_endereco);
+    }
 
     async listaCompras(id_cliente: number): Promise<Compra[]> {
         if (!Number.isInteger(id_cliente) || id_cliente <= 0 || id_cliente > 2147483647) {

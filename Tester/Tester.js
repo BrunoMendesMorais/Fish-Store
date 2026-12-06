@@ -1,20 +1,4 @@
-"use strict";
-
-// Test runner da API registrada atualmente em src/routes/router.ts.
-// Requer Node.js 18+ (usa fetch nativo). Não requer dependências adicionais.
-//
-// Uso:
-//   $env:API_BASE_URL = "http://localhost:3000/api"
-//   $env:TEST_EMAIL = "cliente@exemplo.com"
-//   $env:TEST_PASSWORD = "senha"
-//   node Tester/Tester.js
-//
-// O modo padrão só faz leituras e validações com payload inválido.
-// Para criar e remover um item temporário do carrinho e um endereço:
-//   $env:TEST_PRODUCT_ID = "1"
-//   node Tester/Tester.js --mutate
-// Use uma instância e uma conta de teste. O modo --mutate grava dados durante
-// o teste e tenta removê-los ao final.
+﻿"use strict";
 
 const API_BASE_URL = (process.env.API_BASE_URL || "http://localhost:3000/api").replace(/\/+$/, "");
 const TIMEOUT_MS = Number(process.env.TEST_TIMEOUT_MS || 4000);
@@ -25,10 +9,11 @@ const runSecurityProbe = args.has("--security-probe");
 let passed = 0;
 let failed = 0;
 let skipped = 0;
+let sessionCookie = "";
 
 function logResult(kind, name, detail = "") {
   const label = kind === "PASS" ? "PASS" : kind === "FAIL" ? "FAIL" : "SKIP";
-  console.log(`[${label}] ${name}${detail ? ` — ${detail}` : ""}`);
+  console.log(`[${label}] ${name}${detail ? ` â€” ${detail}` : ""}`);
   if (kind === "PASS") passed += 1;
   else if (kind === "FAIL") failed += 1;
   else skipped += 1;
@@ -41,22 +26,20 @@ async function request(method, path, options = {}) {
     headers,
     signal: AbortSignal.timeout(options.timeoutMs || TIMEOUT_MS),
   };
-
-  // O middleware atual lê o primeiro trecho de Authorization como token;
-  // por isso este runner envia o JWT sem o prefixo "Bearer ".
-  if (options.token) headers.Authorization = options.token;
+  if (options.token && sessionCookie) headers.Cookie = sessionCookie;
   if (options.body !== undefined) {
     headers["Content-Type"] = "application/json";
     init.body = JSON.stringify(options.body);
   }
 
   const response = await fetch(`${API_BASE_URL}${path}`, init);
+  const setCookie = response.headers.get("set-cookie");
+  if (setCookie) sessionCookie = setCookie.split(";")[0];
   const raw = await response.text();
   let body = raw;
   try {
     body = raw ? JSON.parse(raw) : null;
   } catch {
-    // Mantém texto puro para respostas que não são JSON.
   }
   return { status: response.status, body };
 }
@@ -91,27 +74,28 @@ function bodyAt(result, ...keys) {
 }
 
 async function runUnauthenticatedChecks() {
-  await check("Login sem credenciais", "POST", "/login", 422, { body: {} });
+  await check("Login sem credenciais", "POST", "/login", 400, { body: {} });
   await check("Cadastro sem dados", "POST", "/usuario", 400, { body: {} });
 
   const protectedRoutes = [
-    ["Carrinho: inserir item sem token", "POST", "/clientes/0/carrinho/itens", { id_produto: 0, quantidade: 0 }],
-    ["Carrinho: listar itens sem token", "GET", "/clientes/0/carrinho/itens"],
-    ["Carrinho: atualizar item sem token", "PATCH", "/clientes/0/carrinho/itens/0", { quantidade: 0 }],
-    ["Carrinho: remover item sem token", "DELETE", "/clientes/0/carrinho/itens/0"],
-    ["Compras: listar sem token", "GET", "/clientes/0/compras"],
-    ["Compra: consultar sem token", "GET", "/clientes/0/compras/0"],
-    ["Itens da compra: consultar sem token", "GET", "/clientes/0/compras/0/itens"],
-    ["Compra: cancelar sem token", "PATCH", "/clientes/0/compras/0/cancelamento"],
-    ["Compra: alterar status sem token", "PATCH", "/clientes/0/compras/0/status"],
-    ["Usuário: consultar sem token", "GET", "/usuario"],
-    ["Usuário: atualizar sem token", "PUT", "/usuario", {}],
-    ["Usuário: imagem sem token", "PATCH", "/usuario/imagem", {}],
-    ["Endereço: cadastrar sem token", "POST", "/clientes/0/enderecos", {}],
-    ["Endereço: listar sem token", "GET", "/clientes/0/enderecos"],
-    ["Endereço: consultar sem token", "GET", "/clientes/0/enderecos/0"],
-    ["Endereço: atualizar sem token", "PUT", "/clientes/0/enderecos/0", {}],
-    ["Endereço: excluir sem token", "DELETE", "/clientes/0/enderecos/0"],
+    ["Carrinho: inserir item sem token", "POST", "/usuario/0/carrinho/itens", { id_produto: 0, quantidade: 0 }],
+    ["Carrinho: listar itens sem token", "GET", "/usuario/0/carrinho/itens"],
+    ["Carrinho: atualizar item sem token", "PATCH", "/usuario/0/carrinho/itens/0", { quantidade: 0 }],
+    ["Carrinho: remover item sem token", "DELETE", "/usuario/0/carrinho/itens/0"],
+    ["Compras: listar sem token", "GET", "/usuario/0/compras"],
+    ["Compra: consultar sem token", "GET", "/usuario/0/compras/0"],
+    ["Itens da compra: consultar sem token", "GET", "/usuario/0/compras/0/itens"],
+    ["Compra: cancelar sem token", "PATCH", "/usuario/0/compras/0/cancelamento"],
+    ["Compra: alterar status sem token", "PATCH", "/usuario/0/compras/0/status"],
+    ["UsuÃ¡rio: consultar perfil sem token", "GET", "/usuario/perfil"],
+    ["UsuÃ¡rio: consultar sem token", "GET", "/usuario"],
+    ["UsuÃ¡rio: atualizar sem token", "PUT", "/usuario", {}],
+    ["UsuÃ¡rio: imagem sem token", "PATCH", "/usuario/imagem", {}],
+    ["EndereÃ§o: cadastrar sem token", "POST", "/clientes/0/enderecos", {}],
+    ["EndereÃ§o: listar sem token", "GET", "/clientes/0/enderecos"],
+    ["EndereÃ§o: consultar sem token", "GET", "/clientes/0/enderecos/0"],
+    ["EndereÃ§o: atualizar sem token", "PUT", "/clientes/0/enderecos/0", {}],
+    ["EndereÃ§o: excluir sem token", "DELETE", "/clientes/0/enderecos/0"],
     ["Logout sem token", "POST", "/logout", { email: "" }],
   ];
 
@@ -129,14 +113,14 @@ async function runOwnerIdChecks(token, clientId) {
   const other = String(otherId);
 
   const guardedRoutes = [
-    ["Carrinho: inserir com ID de outro cliente", "POST", `/clientes/${other}/carrinho/itens`, { id_produto: 0, quantidade: 0 }],
-    ["Carrinho: listar com ID de outro cliente", "GET", `/clientes/${other}/carrinho/itens`],
-    ["Carrinho: atualizar com ID de outro cliente", "PATCH", `/clientes/${other}/carrinho/itens/0`, { quantidade: 0 }],
-    ["Carrinho: remover com ID de outro cliente", "DELETE", `/clientes/${other}/carrinho/itens/0`],
-    ["Compras: listar com ID de outro cliente", "GET", `/clientes/${other}/compras`],
-    ["Compra: consultar com ID de outro cliente", "GET", `/clientes/${other}/compras/0`],
-    ["Itens da compra: consultar com ID de outro cliente", "GET", `/clientes/${other}/compras/0/itens`],
-    ["Cancelamento: URL de outro cliente", "PATCH", `/clientes/${other}/compras/0/cancelamento`],
+    ["Carrinho: inserir com ID de outro cliente", "POST", `/usuario/${other}/carrinho/itens`, { id_produto: 0, quantidade: 0 }],
+    ["Carrinho: listar com ID de outro cliente", "GET", `/usuario/${other}/carrinho/itens`],
+    ["Carrinho: atualizar com ID de outro cliente", "PATCH", `/usuario/${other}/carrinho/itens/0`, { quantidade: 0 }],
+    ["Carrinho: remover com ID de outro cliente", "DELETE", `/usuario/${other}/carrinho/itens/0`],
+    ["Compras: listar com ID de outro cliente", "GET", `/usuario/${other}/compras`],
+    ["Compra: consultar com ID de outro cliente", "GET", `/usuario/${other}/compras/0`],
+    ["Itens da compra: consultar com ID de outro cliente", "GET", `/usuario/${other}/compras/0/itens`],
+    ["Cancelamento: URL de outro cliente", "PATCH", `/usuario/${other}/compras/0/cancelamento`],
   ];
 
   for (const [name, method, path, body] of guardedRoutes) {
@@ -145,68 +129,67 @@ async function runOwnerIdChecks(token, clientId) {
 
   if (runSecurityProbe) {
     await check(
-      "Endereço: bloquear listagem de outro cliente",
+      "EndereÃ§o: bloquear listagem de outro cliente",
       "GET",
       `/clientes/${other}/enderecos`,
       403,
       { token }
     );
   } else {
-    skip("Sonda de ID de outro cliente nas rotas de endereço", "use --security-probe para fazer uma consulta somente leitura");
+    skip("Sonda de ID de outro cliente nas rotas de endereÃ§o", "use --security-probe para fazer uma consulta somente leitura");
   }
 }
 
 async function runAuthenticatedChecks(token, clientId) {
   const client = String(clientId);
 
-  await check("Usuário: consultar perfil", "GET", "/usuario", 200, { token });
-  await check("Carrinho: listar itens", "GET", `/clientes/${client}/carrinho/itens`, 200, { token });
-  await check("Compras: listar histórico", "GET", `/clientes/${client}/compras`, 200, { token });
-  await check("Endereços: listar do cliente", "GET", `/clientes/${client}/enderecos`, 200, { token });
+  await check("UsuÃ¡rio: consultar perfil", "GET", "/usuario/perfil", 200, { token });
+  await check("Carrinho: listar itens", "GET", `/usuario/${client}/carrinho/itens`, 200, { token });
+  await check("Compras: listar histÃ³rico", "GET", `/usuario/${client}/compras`, 200, { token });
+  await check("EndereÃ§os: listar do cliente", "GET", `/clientes/${client}/enderecos`, 200, { token });
 
-  await check("Carrinho: rejeitar produto inválido", "POST", `/clientes/${client}/carrinho/itens`, 400, {
+  await check("Carrinho: rejeitar produto invÃ¡lido", "POST", `/usuario/${client}/carrinho/itens`, 400, {
     token,
     body: { id_produto: 0, quantidade: 1 },
   });
-  await check("Carrinho: rejeitar quantidade inválida", "POST", `/clientes/${client}/carrinho/itens`, 400, {
+  await check("Carrinho: rejeitar quantidade invÃ¡lida", "POST", `/usuario/${client}/carrinho/itens`, 400, {
     token,
     body: { id_produto: 1, quantidade: 0 },
   });
-  await check("Carrinho: rejeitar ID de item inválido", "PATCH", `/clientes/${client}/carrinho/itens/0`, 400, {
+  await check("Carrinho: rejeitar ID de item invÃ¡lido", "PATCH", `/usuario/${client}/carrinho/itens/0`, 400, {
     token,
     body: { quantidade: 1 },
   });
-  await check("Carrinho: rejeitar remoção com ID inválido", "DELETE", `/clientes/${client}/carrinho/itens/0`, 400, { token });
+  await check("Carrinho: rejeitar remoÃ§Ã£o com ID invÃ¡lido", "DELETE", `/usuario/${client}/carrinho/itens/0`, 400, { token });
 
-  await check("Compra: rejeitar ID inválido", "GET", `/clientes/${client}/compras/0`, 400, { token });
-  await check("Itens da compra: rejeitar ID inválido", "GET", `/clientes/${client}/compras/0/itens`, 400, { token });
-  await check("Cancelamento: rejeitar ID inválido sem alterar compra", "PATCH", `/clientes/${client}/compras/0/cancelamento`, 400, { token });
-  await check("Status: rejeitar ID inválido sem alterar compra", "PATCH", `/clientes/${client}/compras/0/status`, 400, { token });
+  await check("Compra: rejeitar ID invÃ¡lido", "GET", `/usuario/${client}/compras/0`, 400, { token });
+  await check("Itens da compra: rejeitar ID invÃ¡lido", "GET", `/usuario/${client}/compras/0/itens`, 400, { token });
+  await check("Cancelamento: rejeitar ID invÃ¡lido sem alterar compra", "PATCH", `/usuario/${client}/compras/0/cancelamento`, 400, { token });
+  await check("Status: restringir a administrador", "PATCH", `/usuario/${client}/compras/0/status`, 403, { token });
+  await check("Compra: validar dados do checkout", "POST", `/usuario/${client}/compras`, 400, { token, body: {} });
 
   const address = String(process.env.TEST_ADDRESS_ID || "0");
-  await check("Endereço: consultar ID de teste", "GET", `/clientes/${client}/enderecos/${address}`, address === "0" ? 400 : 200, { token });
-  await check("Endereço: rejeitar atualização com ID inválido", "PUT", `/clientes/${client}/enderecos/0`, 400, {
+  await check("EndereÃ§o: consultar ID de teste", "GET", `/clientes/${client}/enderecos/${address}`, address === "0" ? 400 : 200, { token });
+  await check("EndereÃ§o: rejeitar atualizaÃ§Ã£o com ID invÃ¡lido", "PUT", `/clientes/${client}/enderecos/0`, 400, {
     token,
     body: {},
   });
-  await check("Endereço: rejeitar remoção com ID inválido", "DELETE", `/clientes/${client}/enderecos/0`, 400, { token });
-
-  // Estas rotas existem, mas seus controllers atuais não enviam resposta.
-  await check("Usuário: PUT responde", "PUT", "/usuario", 200, {
+  await check("EndereÃ§o: rejeitar remoÃ§Ã£o com ID invÃ¡lido", "DELETE", `/clientes/${client}/enderecos/0`, 400, { token });
+  await check("UsuÃ¡rio: PUT responde", "PUT", "/usuario", 200, {
     token,
     body: {},
     timeoutMs: Math.min(TIMEOUT_MS, 2500),
   });
-  await check("Imagem do usuário: PATCH responde", "PATCH", "/usuario/imagem", 200, {
+  await check("Imagem do usuÃ¡rio: PATCH responde", "PATCH", "/usuario/imagem", 200, {
     token,
-    body: {},
+    body: { link_imagem: null },
     timeoutMs: Math.min(TIMEOUT_MS, 2500),
   });
 
   const purchaseId = Number(process.env.TEST_PURCHASE_ID);
   if (Number.isInteger(purchaseId) && purchaseId > 0) {
-    await check("Compra: consultar compra de teste", "GET", `/clientes/${client}/compras/${purchaseId}`, 200, { token });
-    await check("Itens da compra: consultar compra de teste", "GET", `/clientes/${client}/compras/${purchaseId}/itens`, 200, { token });
+    await check("Compra: consultar compra de teste", "GET", `/usuario/${client}/compras/${purchaseId}`, 200, { token });
+    await check("Itens da compra: consultar compra de teste", "GET", `/usuario/${client}/compras/${purchaseId}/itens`, 200, { token });
   } else {
     skip("Consulta de compra e itens existentes", "defina TEST_PURCHASE_ID para usar uma compra da conta de teste");
   }
@@ -216,36 +199,36 @@ async function runAuthenticatedChecks(token, clientId) {
     await runAddressMutationWorkflow(token, client);
   } else {
     skip("Fluxo de escrita do carrinho", "use --mutate com TEST_PRODUCT_ID em uma base de teste");
-    skip("CRUD de endereço", "use --mutate em uma base de teste; cria e tenta remover um endereço temporário");
+    skip("CRUD de endereÃ§o", "use --mutate em uma base de teste; cria e tenta remover um endereÃ§o temporÃ¡rio");
   }
 }
 
 async function runCartMutationWorkflow(token, client) {
   const productId = Number(process.env.TEST_PRODUCT_ID);
   if (!Number.isInteger(productId) || productId <= 0) {
-    skip("Fluxo de escrita do carrinho", "TEST_PRODUCT_ID não foi definido");
+    skip("Fluxo de escrita do carrinho", "TEST_PRODUCT_ID nÃ£o foi definido");
     return;
   }
 
   let itemId;
-  const created = await check("Carrinho: adicionar item temporário", "POST", `/clientes/${client}/carrinho/itens`, 201, {
+  const created = await check("Carrinho: adicionar item temporÃ¡rio", "POST", `/usuario/${client}/carrinho/itens`, 201, {
     token,
     body: { id_produto: productId, quantidade: 1 },
   });
   itemId = Number(bodyAt(created, "id_item"));
   if (!Number.isInteger(itemId) || itemId <= 0) {
     if (created && created.status === 201) {
-      logResult("FAIL", "Carrinho: resposta de criação contém id_item", "não foi possível identificar item para limpeza");
+      logResult("FAIL", "Carrinho: resposta de criaÃ§Ã£o contÃ©m id_item", "nÃ£o foi possÃ­vel identificar item para limpeza");
     }
     return;
   }
 
   try {
-    await check("Carrinho: atualizar item temporário", "PATCH", `/clientes/${client}/carrinho/itens/${itemId}`, 204, {
+    await check("Carrinho: atualizar item temporÃ¡rio", "PATCH", `/usuario/${client}/carrinho/itens/${itemId}`, 204, {
       token,
       body: { quantidade: 2 },
     });
-    const list = await request("GET", `/clientes/${client}/carrinho/itens`, { token });
+    const list = await request("GET", `/usuario/${client}/carrinho/itens`, { token });
     const rows = Array.isArray(list.body) ? list.body : [];
     const item = rows.find((row) => Number(row.id_item) === itemId);
     if (list.status === 200 && item && Number(item.quantidade) === 2) {
@@ -256,7 +239,7 @@ async function runCartMutationWorkflow(token, client) {
   } catch (error) {
     logResult("FAIL", "Carrinho: verificar quantidade atualizada", error instanceof Error ? error.message : String(error));
   } finally {
-    await check("Carrinho: remover item temporário", "DELETE", `/clientes/${client}/carrinho/itens/${itemId}`, 204, { token });
+    await check("Carrinho: remover item temporÃ¡rio", "DELETE", `/usuario/${client}/carrinho/itens/${itemId}`, 204, { token });
   }
 }
 
@@ -270,26 +253,26 @@ async function runAddressMutationWorkflow(token, client) {
     logradouro: "Rua de teste da API",
     numero: "9001",
   };
-  const created = await check("Endereço: criar endereço temporário", "POST", base, 201, {
+  const created = await check("EndereÃ§o: criar endereÃ§o temporÃ¡rio", "POST", base, 201, {
     token,
     body: addressData,
   });
   const addressId = Number(bodyAt(created, "id_endereco"));
   if (!Number.isInteger(addressId) || addressId <= 0) {
     if (created && created.status === 201) {
-      logResult("FAIL", "Endereço: resposta de criação contém id_endereco", "não foi possível identificar endereço para limpeza");
+      logResult("FAIL", "EndereÃ§o: resposta de criaÃ§Ã£o contÃ©m id_endereco", "nÃ£o foi possÃ­vel identificar endereÃ§o para limpeza");
     }
     return;
   }
 
   try {
-    await check("Endereço: consultar endereço temporário", "GET", `${base}/${addressId}`, 200, { token });
-    await check("Endereço: atualizar endereço temporário", "PUT", `${base}/${addressId}`, 204, {
+    await check("EndereÃ§o: consultar endereÃ§o temporÃ¡rio", "GET", `${base}/${addressId}`, 200, { token });
+    await check("EndereÃ§o: atualizar endereÃ§o temporÃ¡rio", "PUT", `${base}/${addressId}`, 204, {
       token,
       body: { ...addressData, numero: "9002" },
     });
   } finally {
-    await check("Endereço: remover endereço temporário", "DELETE", `${base}/${addressId}`, 204, { token });
+    await check("EndereÃ§o: remover endereÃ§o temporÃ¡rio", "DELETE", `${base}/${addressId}`, 204, { token });
   }
 }
 
@@ -305,20 +288,17 @@ async function main() {
     const login = await check("Login com conta de teste", "POST", "/login", 200, {
       body: { email, senha: password },
     });
-    const token = bodyAt(login, "usuario", "tokenSessao");
-    const clientId = Number(bodyAt(login, "usuario", "usuario", "id_cliente"));
+    const token = sessionCookie ? "cookie" : "";
+    const clientId = Number(bodyAt(login, "usuario", "id_cliente"));
     if (!token || !Number.isInteger(clientId) || clientId <= 0) {
-      skip("Testes autenticados", "login não retornou token e id_cliente no formato atual da API");
+      skip("Testes autenticados", "login nÃ£o retornou token e id_cliente no formato atual da API");
     } else {
       await runAuthenticatedChecks(token, clientId);
       await runOwnerIdChecks(token, clientId);
     }
   }
 
-  skip("Logout autenticado", "não executado: a implementação atual pode invalidar a sessão do usuário de ID 1");
-  skip("Finalização de compra", "a rota está comentada e não é registrada no router.ts atual");
-  skip("Rotas de produto e categoria do PDF", "não estão registradas no router.ts atual");
-  skip("Remover todos os itens do carrinho", "a rota não está registrada no router.ts atual");
+  if (sessionCookie) await check("Logout autenticado", "POST", "/logout", 200, { token: true });
 
   console.log("\nResumo");
   console.log(`PASS: ${passed} | FAIL: ${failed} | SKIP: ${skipped}`);

@@ -1,5 +1,6 @@
 import { Request, Response } from 'express'
 import ProdutoService from '../services/ProdutoService'
+import { ErrorApp } from '../models/Error'
 
 export class ProdutoController{
     async listar(req: Request, res: Response): Promise<Response>{
@@ -19,7 +20,7 @@ export class ProdutoController{
             return res.status(200).json(produtos)
         } catch(erro: unknown){
             const mensagem = erro instanceof Error ? erro.message : "Erro interno ao listar produtos."
-            return res.status(500).json({ mensagem })
+            return res.status(erro instanceof ErrorApp ? erro.status : 500).json({ mensagem })
         }
     }
 
@@ -35,14 +36,14 @@ export class ProdutoController{
             return res.status(200).json(produto)
         } catch(erro: unknown){
             const mensagem = erro instanceof Error ? erro.message : "Erro interno ao buscar produto."
-            const status = mensagem === "Produto não encontrado" ? 404 : 500
+            const status = erro instanceof ErrorApp ? erro.status : 500
             return res.status(status).json({ mensagem })
         }
     }
 
     async cadastrar(req: Request, res: Response): Promise<Response>{
         try {
-            const { nome, descricao, preco_unidade, preco_final_unidade, desconto, id_categoria, estoque, status } = req.body
+            const { nome, descricao, preco_unidade, preco_final_unidade, desconto, id_categoria, estoque, status } = req.body ?? {}
 
             if(
                 typeof nome !== "string" || !nome.trim() ||
@@ -76,7 +77,7 @@ export class ProdutoController{
             return res.status(201).json({ mensagem: "Produto cadastrado com sucesso.", produto })
         } catch(erro: unknown){
             const mensagem = erro instanceof Error ? erro.message : "Erro interno ao cadastrar produto."
-            return res.status(500).json({ mensagem })
+            return res.status(erro instanceof ErrorApp ? erro.status : 500).json({ mensagem })
         }
     }
 
@@ -88,7 +89,7 @@ export class ProdutoController{
                 return res.status(400).json({ mensagem: "ID inválido." })
             }
 
-            const { nome, descricao, preco_unidade, preco_final_unidade, desconto, id_categoria, estoque, status } = req.body
+            const { nome, descricao, preco_unidade, preco_final_unidade, desconto, id_categoria, estoque, status } = req.body ?? {}
 
             const produtoAtual = await ProdutoService.listarProdutoPorId(id)
             const nomeAtualizado = nome === undefined ? produtoAtual.nome : nome
@@ -129,7 +130,7 @@ export class ProdutoController{
             return res.status(200).json({ mensagem: "Produto atualizado com sucesso.", produto })
         } catch(erro: unknown){
             const mensagem = erro instanceof Error ? erro.message : "Erro interno ao atualizar produto."
-            const status = mensagem === "Produto não encontrado" ? 404 : 500
+            const status = erro instanceof ErrorApp ? erro.status : 500
             return res.status(status).json({ mensagem })
         }
     }
@@ -138,7 +139,7 @@ export class ProdutoController{
         try{
             const id = Number(req.params.id_produto)
 
-            if(isNaN(id)){
+            if(!Number.isInteger(id) || id <= 0){
                 return res.status(400).json({ mensagem: "ID inválido." })
             }
 
@@ -146,7 +147,7 @@ export class ProdutoController{
             return res.status(200).json(resultado)
         } catch(erro: unknown){
             const mensagem = erro instanceof Error ? erro.message : "Erro interno ao deletar produto."
-            const status = mensagem === "Produto não encontrado" ? 404 : 500
+            const status = erro instanceof ErrorApp ? erro.status : 500
             return res.status(status).json({ mensagem })
         }
     }
@@ -158,9 +159,7 @@ export class ProdutoController{
                 return res.status(400).json({ mensagem: "ID inválido." })
             }
     
-            const { status } = req.body
-    
-            // O status precisa ser uma string não vazia.
+            const { status } = req.body ?? {}
             if (typeof status !== "string" || !status.trim()) {
                 return res.status(400).json({ mensagem: "O campo status é obrigatório." })
             }
@@ -169,7 +168,7 @@ export class ProdutoController{
             return res.status(200).json(resultado)
         } catch (erro: unknown) {
             const mensagem = erro instanceof Error ? erro.message : "Erro interno ao atualizar status."
-            const status = mensagem === "Produto não encontrado" ? 404 : 400
+            const status = erro instanceof ErrorApp ? erro.status : 500
             return res.status(status).json({ mensagem })
         }
     }
@@ -181,7 +180,7 @@ export class ProdutoController{
                 return res.status(400).json({ mensagem: "ID inválido." })
             }
     
-            const { estoque } = req.body
+            const { estoque } = req.body ?? {}
     
             if (typeof estoque !== "number" || !Number.isInteger(estoque) || estoque < 0){
                 return res.status(400).json({ mensagem: "O campo estoque é obrigatório e deve ser um número." })
@@ -191,17 +190,15 @@ export class ProdutoController{
             return res.status(200).json(resultado)
         } catch (erro: unknown){
             const mensagem = erro instanceof Error ? erro.message : "Erro interno ao atualizar estoque."
-            const status = mensagem === "Produto não encontrado" ? 404 : 400
+            const status = erro instanceof ErrorApp ? erro.status : 500
             return res.status(status).json({ mensagem })
         }
     }
-
-//imagens
     async listarImagens(req: Request, res: Response): Promise<Response>{
         try{
             const id_produto = Number(req.params.id_produto)
 
-            if (isNaN(id_produto)) {
+            if (!Number.isInteger(id_produto) || id_produto <= 0) {
                 return res.status(400).json({ mensagem: "ID inválido." })
             }
 
@@ -209,7 +206,7 @@ export class ProdutoController{
             return res.status(200).json(imagens)
         } catch(erro: unknown){
             const mensagem = erro instanceof Error ? erro.message : "Erro interno ao listar imagens."
-            const status = mensagem === "Produto não encontrado" ? 404 : 500
+            const status = erro instanceof ErrorApp ? erro.status : 500
             return res.status(status).json({ mensagem })
         }
     }
@@ -218,13 +215,13 @@ export class ProdutoController{
         try{
             const id_produto = Number(req.params.id_produto)
 
-            if(isNaN(id_produto)){
+            if(!Number.isInteger(id_produto) || id_produto <= 0){
                 return res.status(400).json({ mensagem: "ID inválido." })
             }
 
-            const { url_img, capa } = req.body
+            const { url_img, capa } = req.body ?? {}
 
-            if (typeof url_img !== "string" || !url_img.trim()){
+            if (typeof url_img !== "string" || !url_img.trim() || url_img.trim().length > 500 || (capa !== undefined && typeof capa !== "boolean")){
                 return res.status(400).json({ mensagem: "url_img é obrigatório." })
             }
 
@@ -237,7 +234,7 @@ export class ProdutoController{
             return res.status(201).json({ mensagem: "Imagem cadastrada com sucesso.", imagem })
         } catch(erro: unknown){
             const mensagem = erro instanceof Error ? erro.message : "Erro interno ao cadastrar imagem."
-            const status = mensagem === "Produto não encontrado" ? 404 : 500
+            const status = erro instanceof ErrorApp ? erro.status : 500
             return res.status(status).json({ mensagem })
         }
     }
@@ -247,7 +244,7 @@ export class ProdutoController{
             const id_produto = Number(req.params.id_produto)
             const id_img_produto = Number(req.params.id_img_produto)
 
-            if(isNaN(id_produto) || isNaN(id_img_produto)){
+            if(!Number.isInteger(id_produto) || id_produto <= 0 || !Number.isInteger(id_img_produto) || id_img_produto <= 0){
                 return res.status(400).json({ mensagem: "IDs inválidos." })
             }
 
@@ -255,7 +252,7 @@ export class ProdutoController{
             return res.status(200).json(resultado)
         } catch(erro: unknown){
             const mensagem = erro instanceof Error ? erro.message : "Erro interno ao deletar imagem."
-            const status = mensagem === "Imagem não encontrada" || mensagem === "Imagem não pertence a este produto" ? 404 : 500
+            const status = erro instanceof ErrorApp ? erro.status : 500
             return res.status(status).json({ mensagem })
         }
     }
@@ -263,18 +260,18 @@ export class ProdutoController{
     async atualizarImagens(req: Request, res: Response): Promise<Response>{
         try {
             const id_produto = Number(req.params.id_produto)
-            if (isNaN(id_produto)){
+            if (!Number.isInteger(id_produto) || id_produto <= 0){
                 return res.status(400).json({ mensagem: "ID inválido." })
             }
     
-            const { imagens } = req.body
+            const { imagens } = req.body ?? {}
 
             if (!Array.isArray(imagens) || imagens.length === 0){
                 return res.status(400).json({ mensagem: "O campo imagens deve ser um array com ao menos uma imagem." })
             }
     
-            const imagensValidas = imagens.every(
-                (img: any) => typeof img.url_img === "string" && img.url_img.trim() && typeof img.capa === "boolean"
+            const imagensValidas = imagens.length <= 4 && imagens.every(
+                (img: any) => Boolean(img) && typeof img.url_img === "string" && Boolean(img.url_img.trim()) && img.url_img.trim().length <= 500 && typeof img.capa === "boolean"
             )
             if (!imagensValidas){
                 return res.status(400).json({ mensagem: "Cada imagem deve ter url_img (string) e capa (boolean)." })
@@ -284,7 +281,7 @@ export class ProdutoController{
             return res.status(200).json({ mensagem: "Imagens atualizadas com sucesso.", imagens: resultado })
         } catch (erro: unknown){
             const mensagem = erro instanceof Error ? erro.message : "Erro interno ao atualizar imagens."
-            const status = mensagem === "Produto não encontrado" ? 404 : 400
+            const status = erro instanceof ErrorApp ? erro.status : 500
             return res.status(status).json({ mensagem })
         }
     }

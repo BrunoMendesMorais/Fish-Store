@@ -87,6 +87,17 @@ export class CarrinhoRepository {
         return linhas[0];
     }
 
+    async validaItemProduto(id_cliente: number, id_item: number): Promise<RowDataPacket | undefined> {
+        const linhas = await executarComandoSQL<RowDataPacket[]>(
+            `SELECT p.id_produto, p.status, p.estoque
+             FROM carrinho_itens ci
+             INNER JOIN produto p ON p.id_produto = ci.id_produto
+             WHERE ci.id_cliente = ? AND ci.id_item = ?`,
+            [id_cliente, id_item]
+        );
+        return linhas[0];
+    }
+
     async listaItensDetalhados(id_cliente: number): Promise<ItemCarrinhoDetalhado[]> {
         const linhas = await executarComandoSQL<RowDataPacket[]>(
             `SELECT carrinho_itens.id_item, carrinho_itens.id_cliente,

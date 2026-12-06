@@ -11,6 +11,7 @@ import { EnderecoClienteRepository } from '../repositories/EnderecoClienteReposi
 import { CompraRepository } from '../repositories/compraRepository';
 import { ItemCompraRepository } from '../repositories/itemCompraRepository';
 import { EnderecoCompraRepository } from '../repositories/EnderecoCompraRepository';
+import { CarrinhoRepository } from '../repositories/carrinhoRepository';
 
 const dbConfig = {
     host: process.env.DB_HOST ?? 'localhost',
@@ -73,15 +74,31 @@ export async function inicializarBanco(): Promise<void> {
         EnderecoClienteRepository.getCreateTableQuery(),
         CompraRepository.getCreateTableQuery(),
         ItemCompraRepository.getCreateTableQuery(),
-        EnderecoCompraRepository.getCreateTableQuery()
+        EnderecoCompraRepository.getCreateTableQuery(),
+        CarrinhoRepository.getCreateTableQuery()
     ];
 
     try {
+        const bootstrap = await mysql.createConnection({
+            host: dbConfig.host,
+            port: dbConfig.port,
+            user: dbConfig.user,
+            password: dbConfig.password
+        });
+        const nomeBanco = dbConfig.database.replace(/`/g, '``');
+        try {
+            await bootstrap.execute(`CREATE DATABASE IF NOT EXISTS \`${nomeBanco}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`);
+        } finally {
+            await bootstrap.end();
+        }
+
         await testarConexao();
 
         for (const query of schemas) {
             await executarComandoSQL(query);
         }
+
+        await TipoPagamentoRepository.inicializarPadrao();
 
         console.log('Todos os repositórios foram inicializados com sucesso.');
 

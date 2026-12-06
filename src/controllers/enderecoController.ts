@@ -1,21 +1,31 @@
-import { Request, Response } from 'express';
+import { Response } from 'express';
 import { EnderecoService } from '../services/enderecoService';
+import { AuthRequest } from '../services/AutenticacaoService';
+import { ErrorApp } from '../models/Error';
 
 export class EnderecoController {
     enderecoService = new EnderecoService();
 
-    // Erros de validação (400) e não encontrado (404) vão para o cliente; o resto vira 500
     private trataErro(res: Response, erro: unknown, mensagemPadrao: string) {
-        if (erro instanceof Error && (erro.cause === 400 || erro.cause === 404)) {
-            res.status(erro.cause).json({ message: erro.message });
+        if (erro instanceof ErrorApp) {
+            res.status(erro.status).json({ message: erro.message });
+        } else if (erro instanceof Error && (erro.cause === 400 || erro.cause === 404)) {
+            res.status(Number(erro.cause)).json({ message: erro.message });
         } else {
             console.error(erro);
             res.status(500).json({ message: mensagemPadrao });
         }
     }
 
-    async insereEndereco(req: Request, res: Response) {
+    private validarProprietario(req: AuthRequest): void {
+        if (Number(req.params.id_cliente) !== req.usuarioId) {
+            throw new ErrorApp(403, 'O ID do cliente na URL deve corresponder ao usuário autenticado.');
+        }
+    }
+
+    async insereEndereco(req: AuthRequest, res: Response) {
         try {
+            this.validarProprietario(req);
             const endereco = await this.enderecoService.insereEndereco(Number(req.params.id_cliente), req.body);
             res.status(201).json(endereco);
         } catch (erro) {
@@ -23,8 +33,9 @@ export class EnderecoController {
         }
     }
 
-    async listaEnderecos(req: Request, res: Response) {
+    async listaEnderecos(req: AuthRequest, res: Response) {
         try {
+            this.validarProprietario(req);
             const enderecos = await this.enderecoService.listaEnderecos(Number(req.params.id_cliente));
             res.status(200).json(enderecos);
         } catch (erro) {
@@ -32,8 +43,9 @@ export class EnderecoController {
         }
     }
 
-    async buscaEnderecoID(req: Request, res: Response) {
+    async buscaEnderecoID(req: AuthRequest, res: Response) {
         try {
+            this.validarProprietario(req);
             const endereco = await this.enderecoService.buscaEnderecoID(
                 Number(req.params.id_cliente),
                 Number(req.params.id_endereco)
@@ -44,8 +56,9 @@ export class EnderecoController {
         }
     }
 
-    async atualizaEndereco(req: Request, res: Response) {
+    async atualizaEndereco(req: AuthRequest, res: Response) {
         try {
+            this.validarProprietario(req);
             await this.enderecoService.atualizaEndereco(
                 Number(req.params.id_cliente),
                 Number(req.params.id_endereco),
@@ -57,8 +70,9 @@ export class EnderecoController {
         }
     }
 
-    async removeEndereco(req: Request, res: Response) {
+    async removeEndereco(req: AuthRequest, res: Response) {
         try {
+            this.validarProprietario(req);
             await this.enderecoService.removeEndereco(
                 Number(req.params.id_cliente),
                 Number(req.params.id_endereco)

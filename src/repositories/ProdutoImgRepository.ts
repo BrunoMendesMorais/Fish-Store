@@ -1,5 +1,7 @@
 import { ProdutoImg } from "../models/ProdutoImg";
-import { executarComandoSQL } from "../database/mysql";
+import banco, { executarComandoSQL } from "../database/mysql";
+import { ResultSetHeader, RowDataPacket } from 'mysql2/promise';
+import { ErrorApp } from '../models/Error';
 
 export class ProdutoImgRepository {
     private static instance: ProdutoImgRepository
@@ -56,18 +58,32 @@ export class ProdutoImgRepository {
     }
 
     async cadastraImagem(imagem: ProdutoImg): Promise<ProdutoImg | null> {
-        await executarComandoSQL(
-            `INSERT INTO produto_img (id_produto, url_img, capa)
-             VALUES (?, ?, ?)`,
-            [imagem.id_produto, imagem.url_img, imagem.capa]
-        );
-
-        const resultado = await executarComandoSQL(
-            `SELECT * FROM produto_img WHERE id_img_produto = LAST_INSERT_ID()`,
-            []
-        );
-
-        return resultado.length > 0 ? this.mapearImagem(resultado[0]) : null;
+        const conexao = await banco.getConnection();
+        try {
+            await conexao.beginTransaction();
+            await conexao.execute('SELECT id_produto FROM produto WHERE id_produto = ? FOR UPDATE', [imagem.id_produto]);
+            const [linhas] = await conexao.execute<RowDataPacket[]>(
+                'SELECT COUNT(*) AS total FROM produto_img WHERE id_produto = ?', [imagem.id_produto]
+            );
+            if (Number(linhas[0].total) >= 4) throw new ErrorApp(409, 'Um produto pode ter no máximo 4 imagens.');
+            if (imagem.capa) {
+                await conexao.execute('UPDATE produto_img SET capa = FALSE WHERE id_produto = ?', [imagem.id_produto]);
+            }
+            const [insercao] = await conexao.execute<ResultSetHeader>(
+                'INSERT INTO produto_img (id_produto, url_img, capa) VALUES (?, ?, ?)',
+                [imagem.id_produto, imagem.url_img, imagem.capa]
+            );
+            const [resultado] = await conexao.execute<RowDataPacket[]>(
+                'SELECT * FROM produto_img WHERE id_img_produto = ?', [insercao.insertId]
+            );
+            await conexao.commit();
+            return resultado.length ? this.mapearImagem(resultado[0]) : null;
+        } catch (erro) {
+            await conexao.rollback();
+            throw erro;
+        } finally {
+            conexao.release();
+        }
     }
 
     async deletarImagem(id_img_produto: number): Promise<boolean> {
@@ -94,27 +110,29 @@ export class ProdutoImgRepository {
     }
 
     async substituirImagensDoProduto(id_produto: number, imagens: ProdutoImg[]): Promise<ProdutoImg[]>{
-        await executarComandoSQL(
-            `DELETE FROM produto_img WHERE id_produto = ?`,
-            [id_produto]
-        )
-    
-        const imagensSalvas: ProdutoImg[] = []
-    
-        for(const imagem of imagens){
-            await executarComandoSQL(
-                `INSERT INTO produto_img (id_produto, url_img, capa) VALUES (?, ?, ?)`,
-                [id_produto, imagem.url_img, imagem.capa]
-            )
-            const resultado = await executarComandoSQL(
-                `SELECT * FROM produto_img WHERE id_img_produto = LAST_INSERT_ID()`,
-                []
-            )
-            if (resultado.length > 0){
-                imagensSalvas.push(this.mapearImagem(resultado[0]))
+        const conexao = await banco.getConnection();
+        const imagensSalvas: ProdutoImg[] = [];
+        try {
+            await conexao.beginTransaction();
+            const [produtos] = await conexao.execute<RowDataPacket[]>(
+                'SELECT id_produto FROM produto WHERE id_produto = ? FOR UPDATE', [id_produto]
+            );
+            if (!produtos.length) throw new ErrorApp(404, 'Produto não encontrado.');
+            await conexao.execute('DELETE FROM produto_img WHERE id_produto = ?', [id_produto]);
+            for (const imagem of imagens) {
+                const [insercao] = await conexao.execute<ResultSetHeader>(
+                    'INSERT INTO produto_img (id_produto, url_img, capa) VALUES (?, ?, ?)',
+                    [id_produto, imagem.url_img, imagem.capa]
+                );
+                imagensSalvas.push(new ProdutoImg(insercao.insertId, id_produto, imagem.url_img, imagem.capa));
             }
+            await conexao.commit();
+            return imagensSalvas;
+        } catch (erro) {
+            await conexao.rollback();
+            throw erro;
+        } finally {
+            conexao.release();
         }
-    
-        return imagensSalvas
     }
 }

@@ -1,6 +1,7 @@
 
 import { Categoria } from "../models/Categoria";
 import { executarComandoSQL } from "../database/mysql";
+import { ResultSetHeader } from 'mysql2/promise';
 
 
 export class CategoriaRepository {
@@ -79,7 +80,7 @@ export class CategoriaRepository {
     }
 
     async cadastraCategoria(categoria: Categoria): Promise<Categoria | null>{
-        await executarComandoSQL(
+        const insercao = await executarComandoSQL<ResultSetHeader>(
             `INSERT INTO categoria (nome)
             VALUES (?)`,
             [categoria.nome]
@@ -88,8 +89,8 @@ export class CategoriaRepository {
         const resultado = await executarComandoSQL(
             `SELECT id_categoria, nome
             FROM categoria
-            WHERE id_categoria = LAST_INSERT_ID()`,
-            []
+            WHERE id_categoria = ?`,
+            [insercao.insertId]
         );
 
         return resultado.length > 0 ? this.mapearCategoria(resultado[0]): null;

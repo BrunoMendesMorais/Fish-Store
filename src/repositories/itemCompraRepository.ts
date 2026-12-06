@@ -1,5 +1,5 @@
 
-import { PoolConnection, RowDataPacket } from 'mysql2/promise'
+import { PoolConnection, ResultSetHeader, RowDataPacket } from 'mysql2/promise'
 import banco  from '../database/mysql'
 import { ItemCompra } from '../models/itemCompra'
 
@@ -37,9 +37,11 @@ export class ItemCompraRepository {
     }
 
     async insereItem(item: ItemCompra, conexao: PoolConnection): Promise<void> {
-        await conexao.execute(
-            "INSERT INTO Item_Compra (id_compra, id_produto, quantidade) VALUES (?, ?, ?)",
-            [item.id_compra, item.id_produto, item.quantidade]
+        await conexao.execute<ResultSetHeader>(
+            `INSERT INTO item_compra
+             (id_compra, id_produto, quantidade, preco_unidade, desconto, preco_total_produto)
+             VALUES (?, ?, ?, ?, ?, ?)`,
+            [item.id_compra, item.id_produto, item.quantidade, item.preco_unidade, item.desconto, item.preco_total_produto]
         )
     }
 

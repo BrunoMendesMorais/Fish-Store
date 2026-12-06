@@ -1,3 +1,6 @@
+import { PoolConnection, ResultSetHeader } from 'mysql2/promise';
+import { EnderecoCompra } from '../models/EnderecoCompra';
+
 export class EnderecoCompraRepository {
     static getCreateTableQuery(): string {
         return `
@@ -16,5 +19,14 @@ export class EnderecoCompraRepository {
                 REFERENCES compra(id_compra)
         ) ENGINE=InnoDB;
         `;
+    }
+
+    static async inserir(endereco: EnderecoCompra, conexao: PoolConnection): Promise<number> {
+        const [resultado] = await conexao.execute<ResultSetHeader>(
+            `INSERT INTO endereco_compra (id_compra, cep, cidade, uf, bairro, logradouro, numero)
+             VALUES (?, ?, ?, ?, ?, ?, ?)`,
+            [endereco.id_compra, endereco.cep, endereco.cidade, endereco.uf, endereco.bairro, endereco.logradouro, endereco.numero]
+        );
+        return resultado.insertId;
     }
 }

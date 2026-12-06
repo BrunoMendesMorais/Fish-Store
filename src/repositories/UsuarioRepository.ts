@@ -1,6 +1,7 @@
 import { Usuario } from "../models/Usuario";
 import { executarComandoSQL } from "../database/mysql";
-import { createHash, randomBytes } from "node:crypto";
+import { ResultSetHeader } from 'mysql2/promise';
+import { randomBytes } from "node:crypto";
 
 export class UsuarioRepository {
     private static instance: UsuarioRepository;
@@ -86,7 +87,7 @@ export class UsuarioRepository {
     }
 
     async cadastraUsuario(usuario: Usuario): Promise<Usuario | null> {
-        await executarComandoSQL(
+        const insercao = await executarComandoSQL<ResultSetHeader>(
             `INSERT INTO usuario
                 (email, senha, token, nome, telefone, link_imagem)
              VALUES (?, ?, ?, ?, ?, ?)`,
@@ -103,8 +104,8 @@ export class UsuarioRepository {
         const resultado = await executarComandoSQL(
             `SELECT id_cliente, email, nome, telefone, adm, link_imagem
              FROM usuario
-             WHERE id_cliente = LAST_INSERT_ID()`,
-            []
+             WHERE id_cliente = ?`,
+            [insercao.insertId]
         );
 
         return resultado.length > 0 ? this.mapearUsuario(resultado[0]) : null;
@@ -151,17 +152,11 @@ export class UsuarioRepository {
     async atualizarToken(id: number): Promise<string> {
         const token = randomBytes(32).toString('hex');
 
-        await executarComandoSQL(
+        const resultado = await executarComandoSQL<import('mysql2/promise').ResultSetHeader>(
             "UPDATE usuario SET token = ? WHERE id_cliente = ?",
             [token, id]
         );
-
-        const resultado = await executarComandoSQL(
-            "SELECT token FROM usuario WHERE id_cliente = ?",
-            [id]
-        );
-
-        return resultado[0].token;
+        return resultado.affectedRows > 0 ? token : '';
     }
 
     async getToken(id: number): Promise<string | null> {
@@ -178,8 +173,8 @@ export class UsuarioRepository {
     }
 
     async encerrarSessao(id: number) {
-        const resultado = await executarComandoSQL(
-            "UPDATE usuario SET token = 'null' WHERE id_cliente = 1",
+        await executarComandoSQL(
+            "UPDATE usuario SET token = '' WHERE id_cliente = ?",
             [id]
         );
     }

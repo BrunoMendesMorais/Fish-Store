@@ -1,5 +1,6 @@
 import { Produto } from "../models/Produto";
-import { executarComandoSQL } from "../database/mysql";
+import banco, { executarComandoSQL } from "../database/mysql";
+import { ResultSetHeader, RowDataPacket } from 'mysql2/promise';
 
 export class ProdutoRepository {
     private static instance: ProdutoRepository
@@ -72,7 +73,7 @@ export class ProdutoRepository {
     }
 
     async cadastrarProduto(produto: Produto): Promise<Produto | null>{
-        await executarComandoSQL(
+        const insercao = await executarComandoSQL<ResultSetHeader>(
             `INSERT INTO produto (nome, descricao, preco_unidade, preco_final_unidade, desconto, id_categoria, estoque, status)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
             [
@@ -87,7 +88,8 @@ export class ProdutoRepository {
             ]
         )
         const resultado = await executarComandoSQL(
-            `SELECT * FROM produto WHERE id_produto = LAST_INSERT_ID()`
+            `SELECT * FROM produto WHERE id_produto = ?`,
+            [insercao.insertId]
         )
         return resultado.length > 0 ? this.mapearProduto(resultado[0]) : null
     }
@@ -125,28 +127,36 @@ export class ProdutoRepository {
     }
 
     async deletarProduto(id: number): Promise<boolean>{
-        const pedidos = await executarComandoSQL<any[]>(
-            "SELECT id_item FROM item_compra WHERE id_produto = ? LIMIT 1",
-            [id]
-        )
+        const conexao = await banco.getConnection();
+        try {
+            await conexao.beginTransaction();
+            const [produtos] = await conexao.execute<RowDataPacket[]>(
+                'SELECT id_produto FROM produto WHERE id_produto = ? FOR UPDATE', [id]
+            );
+            if (!produtos.length) {
+                await conexao.rollback();
+                return false;
+            }
+            const [pedidos] = await conexao.execute<RowDataPacket[]>(
+                'SELECT id_item FROM item_compra WHERE id_produto = ? LIMIT 1', [id]
+            );
+            if (pedidos.length) {
+                await conexao.execute("UPDATE produto SET status = 'inativo' WHERE id_produto = ?", [id]);
+                await conexao.commit();
+                return true;
+            }
 
-        if (pedidos.length > 0) {
-            await executarComandoSQL(
-                "UPDATE produto SET status = 'inativo' WHERE id_produto = ?",
-                [id]
-            )
-            return true
+            await conexao.execute('DELETE FROM carrinho_itens WHERE id_produto = ?', [id]);
+            await conexao.execute('DELETE FROM produto_img WHERE id_produto = ?', [id]);
+            const [resultado] = await conexao.execute<ResultSetHeader>('DELETE FROM produto WHERE id_produto = ?', [id]);
+            await conexao.commit();
+            return resultado.affectedRows > 0;
+        } catch (erro) {
+            await conexao.rollback();
+            throw erro;
+        } finally {
+            conexao.release();
         }
-
-        await executarComandoSQL("DELETE FROM produto_img WHERE id_produto = ?", [id])
-        await executarComandoSQL("DELETE FROM produto WHERE id_produto = ?", [id])
-
-        const resultado = await executarComandoSQL(
-            "SELECT id_produto FROM produto WHERE id_produto = ?",
-            [id]
-        );
-
-        return resultado.length === 0;
     }
 
     async atualizarStatus(id: number, status: string): Promise<boolean>{

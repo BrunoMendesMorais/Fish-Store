@@ -33,8 +33,6 @@ export class EnderecoClienteRepository {
 
         return this.instance;
     }
-
-    // Converte uma linha do banco em um objeto EnderecoCliente
     private paraEndereco(linha: RowDataPacket): EnderecoCliente {
         return new EnderecoCliente(
             linha.id_endereco,
@@ -86,8 +84,6 @@ export class EnderecoClienteRepository {
 
         return linhas.map((linha) => this.paraEndereco(linha));
     }
-
-    // RN06: sempre filtra pelo id_cliente, então um cliente nunca enxerga o endereço de outro
     async buscaEnderecoID(
         id_cliente: number,
         id_endereco: number

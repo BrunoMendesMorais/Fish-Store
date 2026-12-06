@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import { CategoriaService } from "../services/categoriaService";
+import { ErrorApp } from "../models/Error";
 
 export class CategoriaController{
     private categoriaService: CategoriaService;
@@ -10,7 +11,7 @@ export class CategoriaController{
 
     async cadastrar(req: Request, res: Response): Promise<Response>{
         try {
-            const { nome } = req.body;
+            const { nome } = req.body ?? {};
 
             if (
                 typeof nome !== 'string' || !nome.trim()
@@ -34,7 +35,7 @@ export class CategoriaController{
                 ? erro.message
                 : 'Erro interno ao cadastrar categoria.';
 
-            const status = 500;
+            const status = erro instanceof ErrorApp ? erro.status : 500;
 
             return res.status(status).json({ mensagem });
         }
@@ -72,7 +73,7 @@ export class CategoriaController{
                 ? erro.message
                 : 'Erro interno ao buscar categoria';
             
-            const status = 500;
+            const status = erro instanceof ErrorApp ? erro.status : 500;
             
             return res.status(status).json({mensagem});
         }
@@ -81,7 +82,7 @@ export class CategoriaController{
     async atualizar (req: Request, res: Response): Promise<Response>{
         try{
             const id = Number(req.params.id);
-            const {nome} = req.body;
+            const {nome} = req.body ?? {};
 
             if(!Number.isInteger(id) || id <= 0){
                 return res.status(400).json({
@@ -105,7 +106,7 @@ export class CategoriaController{
                 ? erro.message
                 : 'Erro interno ao atualizar categoria';
             
-            const status = 500;
+            const status = erro instanceof ErrorApp ? erro.status : 500;
 
             return res.status(status).json({mensagem});
         }
@@ -131,7 +132,7 @@ export class CategoriaController{
                 ? erro.message
                 : 'Erro interno ao excluir categoria';
             
-            const status = 500;
+            const status = erro instanceof ErrorApp ? erro.status : 500;
 
             return res.status(status).json({mensagem})
         }
