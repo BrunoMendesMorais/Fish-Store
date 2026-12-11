@@ -1,0 +1,61 @@
+/* =========================================================
+   Variáveis do projeto (padrões da aba "zap")
+   - Cores: preto, cinza e branco
+   - Espaçamentos e fontes em proporção áurea (≈ 1.618)
+   - Raios concêntricos: raio interno = raio externo - espaçamento interno
+   ========================================================= */
+:root {
+  /* Cores principais (aba zap) */
+  --cor-preto: #000000;
+  --cor-cinza: #EFEFEF;
+  --cor-branco: #FFFFFF;
+
+  /* Cores de apoio (tiradas das telas do Figma) */
+  --cor-texto-suave: #6D6D6D;      /* estoque, descrições */
+  --cor-texto-riscado: #878787;    /* preço antigo */
+  --cor-botao-secundario: #9A9A9A; /* "Ver produto", "No carrinho" */
+  --cor-borda: #D9D9D9;            /* bordas e fundo do avatar */
+  --cor-sucesso: #8BEEB1;          /* check de compra finalizada / item selecionado */
+  --cor-disponivel: #90FFA4;       /* status "Disponível para venda" */
+  --cor-verde: #1A8300;            /* textos e bordas verdes, status "Entregue" */
+  --cor-selecionado: #497A24;      /* borda de item/endereço selecionado */
+  --cor-erro: #D60B0B;             /* status "Cancelado", imagem de capa */
+  --cor-aberto: #C6CB29;           /* status "Em-aberto" */
+  --cor-aberto-fundo: #FBFADD;     /* card de pedido em aberto */
+  --cor-cancelado-fundo: #FAE1E1;  /* card de pedido cancelado */
+
+  /* Fonte */
+  --fonte-familia: 'Inknut Antiqua', Georgia, serif;
+
+  /* Espaçamentos em proporção áurea (sequência de Fibonacci) */
+  --espaco-1: 5px;
+  --espaco-2: 8px;
+  --espaco-3: 13px;
+  --espaco-4: 21px;
+  --espaco-5: 34px;
+  --espaco-6: 55px;
+  --espaco-7: 89px;
+
+  /* Tamanhos de fonte em proporção áurea */
+  --fonte-mini: 0.75rem;     /* 12px - preços nos cards */
+  --fonte-pequena: 0.875rem; /* 14px */
+  --fonte-base: 1rem;        /* 16px */
+  --fonte-media: 1.25rem;    /* 20px */
+  --fonte-grande: clamp(1.25rem, 1rem + 1.2vw, 1.618rem);      /* títulos de seção */
+  --fonte-titulo: clamp(1.618rem, 1.2rem + 1.6vw, 2.5rem);     /* títulos de página (40px) */
+
+  /* Raios concêntricos */
+  --raio-externo: 30px;                                          /* caixas grandes (login, formulários) */
+  --raio-espaco: 15px;                                           /* espaçamento entre caixa externa e interna */
+  --raio-interno: calc(var(--raio-externo) - var(--raio-espaco)); /* 15px: inputs e botões dentro das caixas */
+  --raio-pilula: 20px;                                           /* busca, categorias, botões arredondados */
+  --raio-pequeno: 8px;
+
+  /* Larguras (responsivo de 1920 até 320) */
+  --largura-max: 1440px;
+  --largura-min: 320px;
+  --margem-lateral: clamp(16px, 4vw, 59px);
+}
+
+/* Pontos de quebra usados nas media queries (media query não aceita var):
+   celular: até 767px | tablet: 768px a 1023px | desktop: a partir de 1024px */

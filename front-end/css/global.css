@@ -1,0 +1,174 @@
+/* Estilos base usados em todas as telas */
+body {
+  min-width: var(--largura-min);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--cor-branco);
+  color: var(--cor-preto);
+  font-family: var(--fonte-familia);
+  font-size: var(--fonte-base);
+  line-height: 1.5;
+}
+
+main {
+  flex: 1;
+}
+
+/* Centraliza o conteúdo com no máximo 1440px (largura do Figma) */
+.container {
+  width: 100%;
+  max-width: var(--largura-max);
+  margin: 0 auto;
+  padding: var(--espaco-4) var(--margem-lateral) var(--espaco-6);
+}
+
+.titulo-pagina {
+  font-size: var(--fonte-titulo);
+  font-weight: 400;
+  text-align: center;
+  line-height: 1.3;
+}
+
+.titulo-secao {
+  font-size: var(--fonte-grande);
+  font-weight: 400;
+  text-align: center;
+  line-height: 1.3;
+}
+
+/* Caixa cinza arredondada (painéis das telas) */
+.caixa {
+  background: var(--cor-cinza);
+  border-radius: var(--raio-pilula);
+  padding: var(--espaco-4);
+}
+
+/* ---------- Botões ---------- */
+.botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espaco-2);
+  min-height: 44px;
+  padding: var(--espaco-2) var(--espaco-4);
+  border-radius: var(--raio-pequeno);
+  font-size: var(--fonte-base);
+  text-align: center;
+  transition: opacity 0.2s;
+}
+
+.botao:hover {
+  opacity: 0.85;
+}
+
+.botao:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.botao--preto {
+  background: var(--cor-preto);
+  color: var(--cor-branco);
+}
+
+.botao--cinza {
+  background: var(--cor-borda);
+  color: var(--cor-preto);
+}
+
+.botao--secundario {
+  background: var(--cor-botao-secundario);
+  color: var(--cor-branco);
+}
+
+.botao--largo {
+  width: 100%;
+}
+
+/* Botão pequeno em formato de pílula ("Ver produto") */
+.botao-pilula {
+  display: inline-block;
+  padding: 2px var(--espaco-3);
+  border-radius: var(--raio-pequeno);
+  background: var(--cor-botao-secundario);
+  color: var(--cor-branco);
+  font-size: var(--fonte-mini);
+}
+
+/* Botão só com ícone (lixeira, lápis) */
+.botao-icone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+}
+
+.botao-icone img {
+  width: 24px;
+  height: 24px;
+}
+
+/* ---------- Formulários ---------- */
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-1);
+}
+
+.campo label {
+  font-size: var(--fonte-base);
+}
+
+.campo input,
+.campo textarea {
+  width: 100%;
+  min-height: 40px;
+  padding: var(--espaco-2) var(--espaco-3);
+  border: 1px solid transparent;
+  border-radius: var(--raio-pequeno);
+  background: var(--cor-branco);
+  font-size: var(--fonte-pequena);
+}
+
+.campo textarea {
+  resize: vertical;
+  min-height: 89px;
+}
+
+.campo input:focus,
+.campo textarea:focus {
+  outline: 2px solid var(--cor-preto);
+  outline-offset: 1px;
+}
+
+.campo input:read-only {
+  color: var(--cor-texto-suave);
+}
+
+/* ---------- Preços ---------- */
+.preco-antigo {
+  color: var(--cor-texto-riscado);
+  text-decoration: line-through;
+  font-size: var(--fonte-mini);
+}
+
+/* ---------- Utilitários ---------- */
+.texto-suave {
+  color: var(--cor-texto-suave);
+}
+
+.oculto {
+  display: none !important;
+}
+
+/* Texto só para leitores de tela (acessibilidade) */
+.somente-leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
