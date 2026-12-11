@@ -1,0 +1,88 @@
+fs-card-produto {
+  display: block;
+}
+
+.fs-card-produto {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-3);
+  height: 100%;
+  padding: var(--espaco-4);
+  background: var(--cor-cinza);
+  transition: transform 0.2s;
+}
+
+.fs-card-produto:hover {
+  transform: translateY(-3px);
+}
+
+.fs-card-produto__imagem {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+}
+
+.fs-card-produto__nome {
+  font-size: var(--fonte-base);
+  line-height: 1.3;
+}
+
+.fs-card-produto__rodape {
+  display: flex;
+  align-items: baseline;
+  gap: var(--espaco-3);
+  margin-top: auto;
+}
+
+.fs-card-produto__estoque {
+  margin-right: auto;
+  color: var(--cor-texto-suave);
+  font-size: var(--fonte-pequena);
+}
+
+.fs-card-produto__preco {
+  font-size: var(--fonte-mini);
+}
+
+.fs-card-produto--inativo {
+  opacity: 0.45;
+}
+
+/* Grade de cards usada nas listas: 4 colunas no desktop, diminui até 1 no celular pequeno */
+.grade-produtos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
+  gap: var(--espaco-5) 45px;
+}
+
+@media (max-width: 767px) {
+  .grade-produtos {
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--espaco-3);
+  }
+
+  .fs-card-produto {
+    padding: var(--espaco-2);
+    gap: var(--espaco-2);
+  }
+
+  .fs-card-produto__nome {
+    font-size: var(--fonte-pequena);
+  }
+
+  .fs-card-produto__rodape {
+    flex-wrap: wrap;
+    gap: 0 var(--espaco-2);
+  }
+
+  .fs-card-produto__estoque {
+    width: 100%;
+    font-size: var(--fonte-mini);
+  }
+}
+
+@media (max-width: 359px) {
+  .grade-produtos {
+    grid-template-columns: 1fr;
+  }
+}
