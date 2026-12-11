@@ -1,0 +1,80 @@
+fs-card-pedido {
+  display: block;
+}
+
+.fs-card-pedido {
+  display: flex;
+  gap: var(--espaco-4);
+  height: 100%;
+  padding: var(--espaco-3);
+  background: var(--cor-cinza);
+}
+
+.fs-card-pedido__imagem {
+  width: 110px;
+  height: 110px;
+  flex-shrink: 0;
+  object-fit: cover;
+  border: 1px solid var(--cor-borda);
+  background: var(--cor-branco);
+}
+
+.fs-card-pedido__info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaco-1);
+  min-width: 0;
+  font-size: var(--fonte-mini);
+  line-height: 1.4;
+}
+
+/* No histórico do cliente o status fica preto; no adm ele fica colorido */
+.fs-card-pedido:not(.fs-card-pedido--adm) .fs-card-pedido__status {
+  color: var(--cor-preto);
+}
+
+.fs-card-pedido__descricao {
+  color: var(--cor-texto-suave);
+}
+
+.fs-card-pedido__ver {
+  align-self: flex-end;
+  margin-left: auto;
+  font-size: var(--fonte-pequena);
+  white-space: nowrap;
+}
+
+.fs-card-pedido__ver:hover {
+  text-decoration: underline;
+}
+
+.fs-card-pedido--adm[data-fundo="Em-aberto"] {
+  background: var(--cor-aberto-fundo);
+}
+
+.fs-card-pedido--adm[data-fundo="Cancelado"] {
+  background: var(--cor-cancelado-fundo);
+}
+
+/* Grade dos cards, agrupada por data */
+.grade-pedidos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr));
+  gap: var(--espaco-4) var(--espaco-5);
+}
+
+@media (max-width: 767px) {
+  .fs-card-pedido {
+    gap: var(--espaco-3);
+    padding: var(--espaco-2);
+  }
+
+  .fs-card-pedido__imagem {
+    width: 80px;
+    height: 80px;
+  }
+
+  .fs-card-pedido__ver {
+    font-size: var(--fonte-mini);
+  }
+}

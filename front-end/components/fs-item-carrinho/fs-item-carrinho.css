@@ -1,0 +1,138 @@
+fs-item-carrinho {
+  display: block;
+}
+
+.fs-item {
+  display: grid;
+  grid-template-columns: 89px 1fr auto;
+  grid-template-areas:
+    "imagem info acoes"
+    "imagem info rodape";
+  gap: 0 var(--espaco-4);
+  padding: var(--espaco-2);
+  border: 2px solid var(--cor-borda);
+  border-radius: var(--raio-pequeno);
+  background: var(--cor-cinza);
+}
+
+.fs-item--selecionado {
+  border-color: var(--cor-selecionado);
+}
+
+.fs-item--apagado > :not(.fs-item__acoes) {
+  opacity: 0.4;
+}
+
+.fs-item__imagem {
+  grid-area: imagem;
+  width: 89px;
+  height: 89px;
+  object-fit: cover;
+}
+
+.fs-item__info {
+  grid-area: info;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.fs-item__nome {
+  font-size: var(--fonte-base);
+  font-weight: 400;
+}
+
+.fs-item__preco {
+  font-size: var(--fonte-base);
+}
+
+.fs-item__ver {
+  margin-top: auto;
+  padding-top: 0;
+}
+
+.fs-item__acoes {
+  grid-area: acoes;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--espaco-2);
+}
+
+/* Círculo de seleção: vazio quando desmarcado, check verde quando marcado */
+.fs-item__marcar {
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--cor-borda);
+  border-radius: 50%;
+}
+
+.fs-item__marcar[aria-pressed="true"] {
+  border: none;
+}
+
+.fs-item__marcar img {
+  width: 100%;
+  height: 100%;
+}
+
+.fs-item__rodape {
+  grid-area: rodape;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+}
+
+.fs-item__contador {
+  display: flex;
+  align-items: center;
+}
+
+.fs-item__contador button,
+.fs-item__contador output {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  font-size: var(--fonte-pequena);
+}
+
+.fs-item__contador button {
+  background: var(--cor-botao-secundario);
+  color: var(--cor-branco);
+}
+
+.fs-item__contador output {
+  width: 34px;
+  background: var(--cor-branco);
+}
+
+.fs-item__quantidade-texto,
+.fs-item__aviso {
+  color: var(--cor-texto-suave);
+  font-size: var(--fonte-pequena);
+}
+
+.fs-item__aviso {
+  color: var(--cor-erro);
+}
+
+@media (max-width: 767px) {
+  .fs-item {
+    grid-template-columns: 64px 1fr auto;
+    gap: 0 var(--espaco-2);
+  }
+
+  .fs-item__imagem {
+    width: 64px;
+    height: 64px;
+  }
+
+  .fs-item__nome,
+  .fs-item__preco {
+    font-size: var(--fonte-pequena);
+  }
+}

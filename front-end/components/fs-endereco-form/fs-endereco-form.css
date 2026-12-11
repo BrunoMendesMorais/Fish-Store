@@ -1,0 +1,114 @@
+fs-endereco-form {
+  display: block;
+}
+
+/* Grade com 3 linhas: CEP/Cidade/UF, Bairro, Logradouro/Nº */
+.fs-endereco-form {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas:
+    "cep cidade uf"
+    "bairro bairro bairro"
+    "logradouro logradouro numero";
+  gap: var(--espaco-3) var(--espaco-5);
+  padding: var(--espaco-4) var(--espaco-5);
+  border: 4px solid transparent;
+  border-radius: var(--raio-pilula);
+  background: var(--cor-cinza);
+}
+
+.fs-endereco-form--selecionavel {
+  cursor: pointer;
+}
+
+.fs-endereco-form--selecionavel:focus-visible {
+  outline: 2px solid var(--cor-preto);
+}
+
+.fs-endereco-form--selecionado {
+  border-color: var(--cor-selecionado);
+}
+
+.fs-endereco-form--apagado {
+  opacity: 0.5;
+}
+
+.fs-endereco-form__campo {
+  display: flex;
+  align-items: center;
+  gap: var(--espaco-2);
+  font-size: var(--fonte-pequena);
+}
+
+.fs-endereco-form__campo span {
+  white-space: nowrap;
+}
+
+.fs-endereco-form__campo input {
+  width: 100%;
+  min-width: 0;
+  height: 26px;
+  padding: 0 var(--espaco-2);
+  border: none;
+  background: var(--cor-branco);
+  font-size: var(--fonte-pequena);
+}
+
+.fs-endereco-form__campo input:read-only {
+  cursor: inherit;
+}
+
+.fs-endereco-form__campo input:not(:read-only):focus {
+  outline: 2px solid var(--cor-preto);
+}
+
+.fs-endereco-form__campo--cep { grid-area: cep; }
+.fs-endereco-form__campo--cidade { grid-area: cidade; }
+.fs-endereco-form__campo--uf { grid-area: uf; }
+.fs-endereco-form__campo--bairro { grid-area: bairro; padding-right: 25%; }
+.fs-endereco-form__campo--logradouro { grid-area: logradouro; }
+.fs-endereco-form__campo--numero { grid-area: numero; }
+
+.fs-endereco-form__campo--cep input { width: 100px; }
+.fs-endereco-form__campo--uf input { width: 44px; text-transform: uppercase; }
+.fs-endereco-form__campo--numero input { width: 70px; }
+
+.fs-endereco-form__acoes {
+  position: absolute;
+  top: var(--espaco-2);
+  right: var(--espaco-3);
+  display: flex;
+  gap: var(--espaco-1);
+}
+
+.fs-endereco-form:has(.fs-endereco-form__acoes) {
+  padding-right: 89px;
+}
+
+@media (max-width: 767px) {
+  .fs-endereco-form {
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      "cep uf"
+      "cidade cidade"
+      "bairro bairro"
+      "logradouro logradouro"
+      "numero numero";
+    padding: var(--espaco-3);
+    gap: var(--espaco-2);
+  }
+
+  .fs-endereco-form:has(.fs-endereco-form__acoes) {
+    padding-top: 48px;
+    padding-right: var(--espaco-3);
+  }
+
+  .fs-endereco-form__campo--bairro {
+    padding-right: 0;
+  }
+
+  .fs-endereco-form__campo--cep input {
+    width: 100%;
+  }
+}

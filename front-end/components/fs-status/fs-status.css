@@ -1,0 +1,33 @@
+fs-status {
+  display: block;
+}
+
+.fs-status {
+  border-radius: var(--raio-pilula);
+  background: var(--cor-cinza);
+  text-align: center;
+}
+
+.fs-status__titulo {
+  padding: var(--espaco-2);
+  border-bottom: 1px solid var(--cor-borda);
+  font-size: var(--fonte-media);
+  font-weight: 400;
+}
+
+.fs-status__valor {
+  padding: var(--espaco-2) var(--espaco-2) var(--espaco-3);
+}
+
+/* Cores do status, usadas também nos cards de pedido */
+[data-status="Entregue"] {
+  color: var(--cor-verde);
+}
+
+[data-status="Em-aberto"] {
+  color: var(--cor-aberto);
+}
+
+[data-status="Cancelado"] {
+  color: var(--cor-erro);
+}

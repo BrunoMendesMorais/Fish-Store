@@ -1,0 +1,50 @@
+fs-endereco {
+  display: block;
+}
+
+.fs-endereco {
+  border-radius: var(--raio-pequeno);
+  background: var(--cor-cinza);
+}
+
+.fs-endereco__linha {
+  display: flex;
+  align-items: center;
+  gap: var(--espaco-3);
+  padding: var(--espaco-3) var(--espaco-4);
+  font-size: var(--fonte-base);
+}
+
+.fs-endereco__linha strong {
+  font-weight: 400;
+}
+
+.fs-endereco__linha img {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+}
+
+.fs-endereco__alterar {
+  display: flex;
+  align-items: center;
+  gap: var(--espaco-2);
+  padding: var(--espaco-1) var(--espaco-4);
+  border-top: 1px solid var(--cor-borda);
+  font-size: var(--fonte-mini);
+}
+
+.fs-endereco__alterar img {
+  width: 16px;
+  height: 16px;
+}
+
+.fs-endereco__alterar:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 767px) {
+  .fs-endereco__linha {
+    font-size: var(--fonte-pequena);
+  }
+}
