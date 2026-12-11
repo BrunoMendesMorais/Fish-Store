@@ -1,0 +1,158 @@
+fs-header {
+  display: block;
+}
+
+.fs-header {
+  background: var(--cor-cinza);
+}
+
+.fs-header__conteudo {
+  display: flex;
+  align-items: center;
+  gap: var(--espaco-5);
+  max-width: var(--largura-max);
+  min-height: 160px;
+  margin: 0 auto;
+  padding: var(--espaco-3) var(--margem-lateral);
+}
+
+.fs-header__marca {
+  display: flex;
+  align-items: center;
+  gap: var(--espaco-5);
+}
+
+.fs-header__logo {
+  width: 120px;
+  height: 120px;
+}
+
+.fs-header__nome {
+  font-size: 1.875rem; /* 30px */
+  white-space: nowrap;
+}
+
+.fs-header__menu {
+  display: flex;
+  gap: var(--espaco-4);
+}
+
+.fs-header__link {
+  font-size: var(--fonte-media);
+  color: var(--cor-texto-suave);
+}
+
+.fs-header__link:hover,
+.fs-header__link[aria-current="page"] {
+  color: var(--cor-preto);
+}
+
+.fs-header__acoes {
+  display: flex;
+  align-items: center;
+  gap: var(--espaco-5);
+  margin-left: auto;
+}
+
+.fs-header__icone img {
+  width: 60px;
+  height: 60px;
+}
+
+/* Círculo cinza com o ícone de usuário dentro */
+.fs-header__avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  background: var(--cor-borda);
+}
+
+.fs-header__avatar img {
+  width: 50px;
+  height: 50px;
+}
+
+@media (max-width: 1023px) {
+  .fs-header__conteudo {
+    min-height: 100px;
+    gap: var(--espaco-4);
+  }
+
+  .fs-header__logo {
+    width: 72px;
+    height: 72px;
+  }
+
+  .fs-header__nome {
+    font-size: var(--fonte-media);
+  }
+
+  .fs-header__icone img {
+    width: 40px;
+    height: 40px;
+  }
+
+  .fs-header__avatar {
+    width: 50px;
+    height: 50px;
+  }
+
+  .fs-header__avatar img {
+    width: 34px;
+    height: 34px;
+  }
+}
+
+@media (max-width: 767px) {
+  .fs-header__conteudo {
+    flex-wrap: wrap;
+    min-height: 72px;
+    gap: var(--espaco-3);
+  }
+
+  .fs-header__marca {
+    gap: var(--espaco-2);
+  }
+
+  .fs-header__logo {
+    width: 44px;
+    height: 44px;
+  }
+
+  .fs-header__nome {
+    font-size: var(--fonte-base);
+  }
+
+  .fs-header__acoes {
+    gap: var(--espaco-3);
+  }
+
+  .fs-header__icone img {
+    width: 28px;
+    height: 28px;
+  }
+
+  .fs-header__avatar {
+    width: 38px;
+    height: 38px;
+  }
+
+  .fs-header__avatar img {
+    width: 26px;
+    height: 26px;
+  }
+
+  /* No celular o menu do adm vai para uma linha própria embaixo */
+  .fs-header__menu {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+  }
+
+  .fs-header__link {
+    font-size: var(--fonte-pequena);
+  }
+}
