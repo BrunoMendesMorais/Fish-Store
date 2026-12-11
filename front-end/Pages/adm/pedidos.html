@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fish Store — Pedidos</title>
+  <link rel="icon" href="../../assets/img/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua&display=swap">
+  <link rel="stylesheet" href="../../css/variables.css">
+  <link rel="stylesheet" href="../../css/reset.css">
+  <link rel="stylesheet" href="../../css/global.css">
+  <link rel="stylesheet" href="../../css/layout.css">
+  <script type="module" src="../../js/paginas/adm-pedidos.js"></script>
+</head>
+<body>
+  <fs-header tipo="adm" ativo="pedidos"></fs-header>
+  <main class="container">
+    <fs-voltar class="topo" href="Pages/adm/home.html"></fs-voltar>
+    <h1 class="somente-leitor">Pedidos</h1>
+    <div class="filtros" id="filtros" role="group" aria-label="Filtrar pedidos por status">
+      <button type="button" aria-pressed="true" data-status="">Todos</button>
+      <button type="button" aria-pressed="false" data-status="Em-aberto">Em-aberto</button>
+      <button type="button" aria-pressed="false" data-status="Entregue">Entregue</button>
+      <button type="button" aria-pressed="false" data-status="Cancelado">Cancelado</button>
+    </div>
+    <div class="pedidos" id="pedidos"></div>
+  </main>
+  <fs-footer></fs-footer>
+</body>
+</html>
