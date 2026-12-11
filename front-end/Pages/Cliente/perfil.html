@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fish Store — Perfil</title>
+  <link rel="icon" href="../../assets/img/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua&display=swap">
+  <link rel="stylesheet" href="../../css/variables.css">
+  <link rel="stylesheet" href="../../css/reset.css">
+  <link rel="stylesheet" href="../../css/global.css">
+  <link rel="stylesheet" href="../../css/layout.css">
+  <script type="module" src="../../js/paginas/perfil.js"></script>
+</head>
+<body>
+  <fs-header></fs-header>
+  <main class="container">
+    <fs-voltar class="topo"></fs-voltar>
+    <div class="perfil">
+      <div class="perfil__topo">
+        <section class="perfil__dados" id="dados"></section>
+        <div class="perfil__avatar"><img src="../../assets/icons/usuario.png" alt="Foto de perfil"></div>
+      </div>
+      <h1 class="titulo-secao">Endereços</h1>
+      <div class="coluna" id="lista-enderecos"></div>
+      <button class="perfil__adicionar" id="adicionar" type="button" aria-label="Adicionar endereço">+</button>
+      <a class="botao botao--cinza" href="login.html">Sair</a>
+    </div>
+  </main>
+  <fs-footer></fs-footer>
+</body>
+</html>

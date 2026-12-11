@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fish Store — Cadastrar</title>
+  <link rel="icon" href="../../assets/img/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua&display=swap">
+  <link rel="stylesheet" href="../../css/variables.css">
+  <link rel="stylesheet" href="../../css/reset.css">
+  <link rel="stylesheet" href="../../css/global.css">
+  <link rel="stylesheet" href="../../css/layout.css">
+  <script type="module" src="../../js/paginas/cadastro.js"></script>
+</head>
+<body>
+  
+  <main class="container">
+    <fs-voltar class="topo" href="Pages/Cliente/login.html"></fs-voltar>
+    <div class="auth">
+      <h1 class="titulo-pagina auth__titulo">Cadastrar</h1>
+      <form class="auth__caixa" id="form-cadastro" novalidate>
+        <div class="campo">
+          <label for="nome">Nome</label>
+          <input id="nome" name="nome" autocomplete="name" maxlength="100" required>
+        </div>
+        <div class="campo">
+          <label for="telefone">Telefone</label>
+          <input id="telefone" name="telefone" type="tel" autocomplete="tel" placeholder="99999-9999" required>
+        </div>
+        <div class="campo">
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" autocomplete="email" maxlength="150" required>
+        </div>
+        <div class="campo">
+          <label for="senha">Senha</label>
+          <input id="senha" name="senha" type="password" autocomplete="new-password" minlength="6" required>
+        </div>
+        <p class="auth__erro" id="erro" role="alert"></p>
+        <button class="botao botao--preto auth__botao" type="submit">Cadastrar</button>
+        <a class="auth__link" href="login.html">já tenho cadastro</a>
+      </form>
+      <img class="auth__arte" src="../../assets/img/logo.png" alt="">
+    </div>
+  </main>
+</body>
+</html>

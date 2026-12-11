@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fish Store — Pedido de compra</title>
+  <link rel="icon" href="../../assets/img/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua&display=swap">
+  <link rel="stylesheet" href="../../css/variables.css">
+  <link rel="stylesheet" href="../../css/reset.css">
+  <link rel="stylesheet" href="../../css/global.css">
+  <link rel="stylesheet" href="../../css/layout.css">
+  <script type="module" src="../../js/paginas/pedido-compra.js"></script>
+</head>
+<body>
+  <fs-header></fs-header>
+  <main class="container">
+    <fs-voltar class="topo"></fs-voltar>
+    <div class="duas-colunas">
+      <div class="coluna">
+        <div id="endereco"></div>
+        <section class="caixa-produtos">
+          <h1 class="caixa-produtos__titulo">Produtos</h1>
+          <div class="coluna" id="itens"></div>
+        </section>
+      </div>
+      <aside>
+        <fs-resumo id="resumo" titulo="Resumo da Compra" botao="Finalizar Compra"></fs-resumo>
+      </aside>
+    </div>
+  </main>
+  <fs-footer></fs-footer>
+</body>
+</html>

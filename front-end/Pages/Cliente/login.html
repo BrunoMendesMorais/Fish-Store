@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fish Store — Entrar</title>
+  <link rel="icon" href="../../assets/img/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua&display=swap">
+  <link rel="stylesheet" href="../../css/variables.css">
+  <link rel="stylesheet" href="../../css/reset.css">
+  <link rel="stylesheet" href="../../css/global.css">
+  <link rel="stylesheet" href="../../css/layout.css">
+  <script type="module" src="../../js/paginas/login.js"></script>
+</head>
+<body>
+  
+  <main class="container">
+    <fs-voltar class="topo" href="index.html"></fs-voltar>
+    <div class="auth">
+      <h1 class="titulo-pagina auth__titulo">Entrar</h1>
+      <form class="auth__caixa" id="form-login" novalidate>
+        <div class="campo">
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" autocomplete="email" required>
+        </div>
+        <div class="campo">
+          <label for="senha">Senha</label>
+          <input id="senha" name="senha" type="password" autocomplete="current-password" required>
+        </div>
+        <p class="auth__erro" id="erro" role="alert"></p>
+        <button class="botao botao--preto auth__botao" type="submit">Entrar</button>
+        <a class="auth__link" href="cadastro.html">não tenho cadastro</a>
+      </form>
+      <img class="auth__arte" src="../../assets/img/logo.png" alt="">
+    </div>
+  </main>
+</body>
+</html>

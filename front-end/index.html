@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fish Store — Home</title>
+  <link rel="icon" href="assets/img/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inknut+Antiqua&display=swap">
+  <link rel="stylesheet" href="css/variables.css">
+  <link rel="stylesheet" href="css/reset.css">
+  <link rel="stylesheet" href="css/global.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <script type="module" src="js/paginas/home.js"></script>
+</head>
+<body>
+  <fs-header></fs-header>
+  <main>
+    <img class="banner" src="assets/img/banner.png" alt="Pirarucu nadando">
+    <div class="container">
+      <fs-busca class="home__busca" categorias="vara de pesca,linha de pesca,peixe,Carretel"></fs-busca>
+      <div class="grade-produtos" id="lista-produtos"></div>
+      <p class="lista-vazia oculto" id="lista-vazia">Nenhum produto encontrado.</p>
+    </div>
+  </main>
+  <fs-footer></fs-footer>
+</body>
+</html>
