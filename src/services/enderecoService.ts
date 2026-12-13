@@ -1,4 +1,5 @@
 import { EnderecoCliente } from '../models/Endereco';
+import { ErrorApp } from '../models/Error';
 import { EnderecoClienteRepository } from '../repositories/EnderecoClienteRepository';
 
 export class EnderecoService {
@@ -6,26 +7,38 @@ export class EnderecoService {
 
     private validaId(valor: number, nome: string): void {
         if (!Number.isInteger(valor) || valor <= 0) {
-            throw new Error(`${nome} deve ser um inteiro positivo valido.`, { cause: 400 });
+            throw new ErrorApp(400, `${nome} deve ser um inteiro positivo válido.`, 'VALIDACAO_INVALIDA');
         }
     }
+
     private validaTexto(valor: unknown, nome: string, tamanhoMaximo: number): string {
         if (typeof valor !== 'string' || valor.trim() === '') {
-            throw new Error(`${nome} e obrigatorio.`, { cause: 400 });
+            throw new ErrorApp(400, `${nome} é obrigatório.`, 'VALIDACAO_INVALIDA', [
+                { campo: nome, mensagem: `${nome} é obrigatório.` }
+            ]);
         }
-        if (valor.trim().length > tamanhoMaximo) {throw new Error(`${nome} deve ter no maximo ${tamanhoMaximo} caracteres.`, { cause: 400 });}
-        return  valor.trim();
+        if (valor.trim().length > tamanhoMaximo) {
+            throw new ErrorApp(400, `${nome} deve ter no máximo ${tamanhoMaximo} caracteres.`, 'VALIDACAO_INVALIDA', [
+                { campo: nome, mensagem: `Máximo de ${tamanhoMaximo} caracteres.` }
+            ]);
+        }
+        return valor.trim();
     }
+
     private validaDados(id_cliente: number, id_endereco: number, dados: any): EnderecoCliente {
         if (!dados || typeof dados !== 'object') {
-            throw new Error('Dados do endereco nao informados.', { cause: 400 });
+            throw new ErrorApp(400, 'Dados do endereço não informados.', 'VALIDACAO_INVALIDA');
         }
         if (typeof dados.cep !== 'string' || !/^\d{5}-?\d{3}$/.test(dados.cep.trim())) {
-            throw new Error('cep deve ter 8 digitos (ex: 12345-678).', { cause: 400 });
+            throw new ErrorApp(400, 'cep deve ter 8 dígitos (ex.: 12345-678).', 'VALIDACAO_INVALIDA', [
+                { campo: 'cep', mensagem: 'CEP inválido.' }
+            ]);
         }
         const cep = dados.cep.trim().replace('-', '');
         if (typeof dados.uf !== 'string' || !/^[A-Za-z]{2}$/.test(dados.uf.trim())) {
-            throw new Error('uf deve ter 2 letras (ex: RJ).', { cause: 400 });
+            throw new ErrorApp(400, 'uf deve ter 2 letras (ex.: RJ).', 'VALIDACAO_INVALIDA', [
+                { campo: 'uf', mensagem: 'UF inválida.' }
+            ]);
         }
 
         const uf = dados.uf.trim().toUpperCase();
@@ -46,7 +59,7 @@ export class EnderecoService {
             return await this.enderecoRepository.insereEndereco(endereco);
         } catch (erro: any) {
             if (erro?.code === 'ER_NO_REFERENCED_ROW_2') {
-                throw new Error('Cliente nao encontrado.', { cause: 404 });
+                throw new ErrorApp(404, 'Cliente não encontrado.', 'USUARIO_NAO_ENCONTRADO');
             }
             throw erro;
         }
@@ -63,7 +76,7 @@ export class EnderecoService {
 
         const endereco = await this.enderecoRepository.buscaEnderecoID(id_cliente, id_endereco);
         if (!endereco) {
-            throw new Error('Endereco nao encontrado.', { cause: 404 });
+            throw new ErrorApp(404, 'Endereço não encontrado.', 'ENDERECO_NAO_ENCONTRADO');
         }
         return endereco;
     }
@@ -74,7 +87,7 @@ export class EnderecoService {
         const endereco = this.validaDados(id_cliente, id_endereco, dados);
         const atualizado = await this.enderecoRepository.atualizaEndereco(endereco);
         if (!atualizado) {
-            throw new Error('Endereco nao encontrado.', { cause: 404 });
+            throw new ErrorApp(404, 'Endereço não encontrado.', 'ENDERECO_NAO_ENCONTRADO');
         }
     }
 
@@ -83,7 +96,7 @@ export class EnderecoService {
         this.validaId(id_endereco, 'id_endereco');
         const removido = await this.enderecoRepository.removeEndereco(id_cliente, id_endereco);
         if (!removido) {
-            throw new Error('Endereco nao encontrado.', { cause: 404 });
+            throw new ErrorApp(404, 'Endereço não encontrado.', 'ENDERECO_NAO_ENCONTRADO');
         }
     }
 }

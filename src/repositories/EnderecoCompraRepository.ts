@@ -1,4 +1,5 @@
-import { PoolConnection, ResultSetHeader } from 'mysql2/promise';
+import { PoolConnection, ResultSetHeader, RowDataPacket } from 'mysql2/promise';
+import banco from '../database/mysql';
 import { EnderecoCompra } from '../models/EnderecoCompra';
 
 export class EnderecoCompraRepository {
@@ -28,5 +29,34 @@ export class EnderecoCompraRepository {
             [endereco.id_compra, endereco.cep, endereco.cidade, endereco.uf, endereco.bairro, endereco.logradouro, endereco.numero]
         );
         return resultado.insertId;
+    }
+
+    static async buscarPorCompras(idsCompra: number[]): Promise<Map<number, EnderecoCompra>> {
+        const mapa = new Map<number, EnderecoCompra>();
+        if (idsCompra.length === 0) {
+            return mapa;
+        }
+
+        const placeholders = idsCompra.map(() => '?').join(', ');
+        const [linhas] = await banco.execute<RowDataPacket[]>(
+            `SELECT * FROM endereco_compra WHERE id_compra IN (${placeholders})`,
+            idsCompra
+        );
+
+        for (const linha of linhas) {
+            const end = new EnderecoCompra(
+                Number(linha.id_endereco_compra),
+                Number(linha.id_compra),
+                String(linha.cep),
+                String(linha.cidade),
+                String(linha.uf),
+                String(linha.bairro),
+                String(linha.logradouro),
+                String(linha.numero)
+            );
+            mapa.set(end.id_compra, end);
+        }
+
+        return mapa;
     }
 }

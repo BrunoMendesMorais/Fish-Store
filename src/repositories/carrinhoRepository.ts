@@ -1,7 +1,7 @@
-
 import { PoolConnection, ResultSetHeader, RowDataPacket } from 'mysql2/promise';
-import { executarComandoSQL } from '../database/mysql';
+import banco, { executarComandoSQL } from '../database/mysql';
 import { Carrinho } from '../models/carrinho';
+import { ErrorApp } from '../models/Error';
 
 export type ItemCarrinhoDetalhado = Carrinho & {
     nome: string;
@@ -9,8 +9,11 @@ export type ItemCarrinhoDetalhado = Carrinho & {
     preco_final_unidade: number;
     desconto: number;
     estoque: number;
-    status_produto: string;
+    status_produto: 'disponivel' | 'indisponivel';
     subtotal: number;
+    subtotal_bruto: number;
+    desconto_total: number;
+    url_img: string | null;
 };
 
 export class CarrinhoRepository {
@@ -32,7 +35,13 @@ export class CarrinhoRepository {
 
             CONSTRAINT fk_carrinho_usuario
                 FOREIGN KEY (id_cliente)
-                REFERENCES usuario(id_cliente)
+                REFERENCES usuario(id_cliente),
+
+            CONSTRAINT uq_carrinho_cliente_produto
+                UNIQUE (id_cliente, id_produto),
+
+            CONSTRAINT chk_carrinho_quantidade
+                CHECK (quantidade > 0)
         ) ENGINE=InnoDB;
         `;
     }
@@ -45,182 +54,194 @@ export class CarrinhoRepository {
         return this.instance;
     }
 
-    async insereItem(carrinho: Carrinho): Promise<Carrinho> {
-        const resultado = await executarComandoSQL<ResultSetHeader>(
-            `INSERT INTO carrinho_itens
-            (id_cliente, id_produto, quantidade)
-            VALUES (?, ?, ?)`,
-            [
-                carrinho.id_cliente,
-                carrinho.id_produto,
-                carrinho.quantidade
-            ]
-        );
+    private mapearItemDetalhado(linha: RowDataPacket): ItemCarrinhoDetalhado {
+        const quantidade = Number(linha.quantidade);
+        const precoUnidade = Number(linha.preco_unidade);
+        const precoFinal = Number(linha.preco_final_unidade);
+        const desconto = Number(linha.desconto ?? 0);
+        const estoque = Number(linha.estoque);
+        const disponivel = linha.status_produto === 'ativo' && estoque > 0 && quantidade <= estoque;
 
-        return new Carrinho(
-            resultado.insertId,
-            carrinho.id_cliente,
-            carrinho.id_produto,
-            carrinho.quantidade
-        );
+        return {
+            id_item: Number(linha.id_item),
+            id_cliente: Number(linha.id_cliente),
+            id_produto: Number(linha.id_produto),
+            quantidade,
+            nome: String(linha.nome),
+            preco_unidade: precoUnidade,
+            preco_final_unidade: precoFinal,
+            desconto,
+            estoque,
+            status_produto: disponivel ? 'disponivel' : 'indisponivel',
+            subtotal: Number((quantidade * precoFinal).toFixed(2)),
+            subtotal_bruto: Number((quantidade * precoUnidade).toFixed(2)),
+            desconto_total: Number((quantidade * desconto).toFixed(2)),
+            url_img: linha.url_img ?? null
+        };
     }
 
-    async buscaPorProduto(id_cliente: number, id_produto: number): Promise<Carrinho | undefined> {
-        const linhas = await executarComandoSQL<RowDataPacket[]>(
-            `SELECT * FROM carrinho_itens
-            WHERE id_cliente = ? AND id_produto = ?`,
-            [id_cliente, id_produto]
-        );
+    async adicionarOuSomarItem(id_cliente: number, id_produto: number, quantidade: number): Promise<ItemCarrinhoDetalhado> {
+        const conexao = await banco.getConnection();
+        try {
+            await conexao.beginTransaction();
 
-        if (linhas.length === 0) return undefined;
+            const [produtos] = await conexao.execute<RowDataPacket[]>(
+                `SELECT id_produto, nome, preco_unidade, preco_final_unidade, desconto, estoque, status,
+                        (SELECT pi.url_img FROM produto_img pi WHERE pi.id_produto = produto.id_produto ORDER BY pi.capa DESC, pi.id_img_produto ASC LIMIT 1) AS url_img
+                 FROM produto
+                 WHERE id_produto = ?
+                 FOR UPDATE`,
+                [id_produto]
+            );
+            if (produtos.length === 0) {
+                throw new ErrorApp(404, 'Produto não encontrado.', 'PRODUTO_NAO_ENCONTRADO');
+            }
+            const produto = produtos[0];
+            if (produto.status !== 'ativo' || Number(produto.estoque) <= 0) {
+                throw new ErrorApp(422, 'Produto indisponível para compra.', 'PRODUTO_INDISPONIVEL');
+            }
 
-        const linha = linhas[0];
-        return new Carrinho(linha.id_item, linha.id_cliente, linha.id_produto, linha.quantidade);
-    }
+            const [existentes] = await conexao.execute<RowDataPacket[]>(
+                `SELECT id_item, quantidade
+                 FROM carrinho_itens
+                 WHERE id_cliente = ? AND id_produto = ?
+                 FOR UPDATE`,
+                [id_cliente, id_produto]
+            );
 
-    async validaProdutoCarrinho(id_produto: number): Promise<RowDataPacket | undefined> {
-        const linhas = await executarComandoSQL<RowDataPacket[]>(
-            `SELECT id_produto, preco_final_unidade, estoque, status
-            FROM produto WHERE id_produto = ?`,
-            [id_produto]
-        );
-        return linhas[0];
-    }
+            const quantidadeAtual = existentes.length > 0 ? Number(existentes[0].quantidade) : 0;
+            const quantidadeTotal = quantidadeAtual + quantidade;
 
-    async validaItemProduto(id_cliente: number, id_item: number): Promise<RowDataPacket | undefined> {
-        const linhas = await executarComandoSQL<RowDataPacket[]>(
-            `SELECT p.id_produto, p.status, p.estoque
-             FROM carrinho_itens ci
-             INNER JOIN produto p ON p.id_produto = ci.id_produto
-             WHERE ci.id_cliente = ? AND ci.id_item = ?`,
-            [id_cliente, id_item]
-        );
-        return linhas[0];
+            if (quantidadeTotal > Number(produto.estoque)) {
+                throw new ErrorApp(
+                    422,
+                    `A quantidade solicitada excede o estoque disponível para '${produto.nome}'.`,
+                    'ESTOQUE_INSUFICIENTE',
+                    [{ campo: 'quantidade', mensagem: `Estoque disponível: ${produto.estoque} unidade(s).` }]
+                );
+            }
+
+            let idItem: number;
+            if (existentes.length > 0) {
+                idItem = Number(existentes[0].id_item);
+                await conexao.execute(
+                    `UPDATE carrinho_itens SET quantidade = ? WHERE id_item = ? AND id_cliente = ?`,
+                    [quantidadeTotal, idItem, id_cliente]
+                );
+            } else {
+                const [insercao] = await conexao.execute<ResultSetHeader>(
+                    `INSERT INTO carrinho_itens (id_cliente, id_produto, quantidade) VALUES (?, ?, ?)`,
+                    [id_cliente, id_produto, quantidadeTotal]
+                );
+                idItem = insercao.insertId;
+            }
+
+            await conexao.commit();
+
+            const precoUnidade = Number(produto.preco_unidade);
+            const precoFinal = Number(produto.preco_final_unidade);
+            const desconto = Number(produto.desconto ?? 0);
+
+            return {
+                id_item: idItem,
+                id_cliente,
+                id_produto,
+                quantidade: quantidadeTotal,
+                nome: String(produto.nome),
+                preco_unidade: precoUnidade,
+                preco_final_unidade: precoFinal,
+                desconto,
+                estoque: Number(produto.estoque),
+                status_produto: 'disponivel',
+                subtotal: Number((quantidadeTotal * precoFinal).toFixed(2)),
+                subtotal_bruto: Number((quantidadeTotal * precoUnidade).toFixed(2)),
+                desconto_total: Number((quantidadeTotal * desconto).toFixed(2)),
+                url_img: produto.url_img ?? null
+            };
+        } catch (erro) {
+            await conexao.rollback();
+            throw erro;
+        } finally {
+            conexao.release();
+        }
     }
 
     async listaItensDetalhados(id_cliente: number): Promise<ItemCarrinhoDetalhado[]> {
         const linhas = await executarComandoSQL<RowDataPacket[]>(
-            `SELECT carrinho_itens.id_item, carrinho_itens.id_cliente,
-                carrinho_itens.id_produto, carrinho_itens.quantidade,
-                produto.nome, produto.preco_unidade, produto.preco_final_unidade,
-                produto.desconto, produto.estoque, produto.status AS status_produto,
-                (carrinho_itens.quantidade * produto.preco_final_unidade) AS subtotal
-            FROM carrinho_itens
-            INNER JOIN produto ON produto.id_produto = carrinho_itens.id_produto
-            WHERE carrinho_itens.id_cliente = ?
-            ORDER BY carrinho_itens.id_item`,
+            `SELECT ci.id_item, ci.id_cliente, ci.id_produto, ci.quantidade,
+                    p.nome, p.preco_unidade, p.preco_final_unidade,
+                    p.desconto, p.estoque, p.status AS status_produto,
+                    (SELECT pi.url_img
+                     FROM produto_img pi
+                     WHERE pi.id_produto = p.id_produto
+                     ORDER BY pi.capa DESC, pi.id_img_produto ASC
+                     LIMIT 1) AS url_img
+             FROM carrinho_itens ci
+             INNER JOIN produto p ON p.id_produto = ci.id_produto
+             WHERE ci.id_cliente = ?
+             ORDER BY ci.id_item`,
             [id_cliente]
         );
 
-        return linhas.map((linha) => ({
-            id_item: linha.id_item,
-            id_cliente: linha.id_cliente,
-            id_produto: linha.id_produto,
-            quantidade: linha.quantidade,
-            nome: linha.nome,
-            preco_unidade: Number(linha.preco_unidade),
-            preco_final_unidade: Number(linha.preco_final_unidade),
-            desconto: Number(linha.desconto),
-            estoque: linha.estoque,
-            status_produto: linha.status_produto,
-            subtotal: Number(linha.subtotal)
-        }));
+        return linhas.map((linha) => this.mapearItemDetalhado(linha));
     }
 
-    async somaQuantidade(id_cliente: number, id_produto: number, quantidade: number): Promise<Carrinho | undefined> {
-        await executarComandoSQL<ResultSetHeader>(
-            `UPDATE carrinho_itens
-            SET quantidade = quantidade + ?
-            WHERE id_cliente = ? AND id_produto = ?`,
-            [quantidade, id_cliente, id_produto]
-        );
-        return this.buscaPorProduto(id_cliente, id_produto);
-    }
-
-    async listaItens(id_cliente: number, conexao?: PoolConnection): Promise<Carrinho[]> {
-        let sql = `
-            SELECT * FROM carrinho_itens
-            WHERE id_cliente = ?
-            ORDER BY id_item
-        `;
-
-        if (conexao) {
-            sql += ' FOR UPDATE';
-        }
-
-        const linhas = await executarComandoSQL<RowDataPacket[]>(sql,[id_cliente],conexao);
-
-        return linhas.map((linha) => {
-            return new Carrinho(
-                linha.id_item,
-                linha.id_cliente,
-                linha.id_produto,
-                linha.quantidade
+    async atualizaQuantidadeComValidacao(id_cliente: number, id_item: number, quantidade: number): Promise<void> {
+        const conexao = await banco.getConnection();
+        try {
+            await conexao.beginTransaction();
+            const [linhas] = await conexao.execute<RowDataPacket[]>(
+                `SELECT ci.id_item, p.id_produto, p.nome, p.status, p.estoque
+                 FROM carrinho_itens ci
+                 INNER JOIN produto p ON p.id_produto = ci.id_produto
+                 WHERE ci.id_cliente = ? AND ci.id_item = ?
+                 FOR UPDATE`,
+                [id_cliente, id_item]
             );
-        });
+            if (linhas.length === 0) {
+                throw new ErrorApp(404, 'Item do carrinho não encontrado.', 'ITEM_CARRINHO_NAO_ENCONTRADO');
+            }
+            const item = linhas[0];
+            if (item.status !== 'ativo' || Number(item.estoque) <= 0) {
+                throw new ErrorApp(422, `O produto '${item.nome}' está indisponível.`, 'PRODUTO_INDISPONIVEL');
+            }
+            if (quantidade > Number(item.estoque)) {
+                throw new ErrorApp(
+                    422,
+                    `Quantidade indisponível no estoque para '${item.nome}'.`,
+                    'ESTOQUE_INSUFICIENTE',
+                    [{ campo: 'quantidade', mensagem: `Estoque disponível: ${item.estoque} unidade(s).` }]
+                );
+            }
+
+            await conexao.execute(
+                `UPDATE carrinho_itens SET quantidade = ? WHERE id_item = ? AND id_cliente = ?`,
+                [quantidade, id_item, id_cliente]
+            );
+            await conexao.commit();
+        } catch (erro) {
+            await conexao.rollback();
+            throw erro;
+        } finally {
+            conexao.release();
+        }
     }
 
-    async listaItensDetalhadosComLock(id_cliente: number, conexao: PoolConnection): Promise<(ItemCarrinhoDetalhado & { preco_unidade: number; preco_final_unidade: number; desconto: number; estoque: number; status_produto: string; subtotal: number; nome: string; })[]> {
-        const linhas = await executarComandoSQL<RowDataPacket[]>(
-            `SELECT carrinho_itens.id_item, carrinho_itens.id_cliente,
-                carrinho_itens.id_produto, carrinho_itens.quantidade,
-                produto.nome, produto.preco_unidade, produto.preco_final_unidade,
-                produto.desconto, produto.estoque, produto.status AS status_produto,
-                (carrinho_itens.quantidade * produto.preco_final_unidade) AS subtotal
-            FROM carrinho_itens
-            INNER JOIN produto ON produto.id_produto = carrinho_itens.id_produto
-            WHERE carrinho_itens.id_cliente = ?
-            ORDER BY carrinho_itens.id_item FOR UPDATE`,
-            [id_cliente], conexao
-        );
-
-        return linhas.map((linha) => ({
-            id_item: linha.id_item,
-            id_cliente: linha.id_cliente,
-            id_produto: linha.id_produto,
-            quantidade: linha.quantidade,
-            nome: linha.nome,
-            preco_unidade: Number(linha.preco_unidade),
-            preco_final_unidade: Number(linha.preco_final_unidade),
-            desconto: Number(linha.desconto),
-            estoque: linha.estoque,
-            status_produto: linha.status_produto,
-            subtotal: Number(linha.subtotal)
-        }));
-    }
-
-    async atualizaQuantidade(id_cliente: number,id_item: number,quantidade: number): Promise<boolean> {
-        const resultado = await executarComandoSQL<ResultSetHeader>(
-            `UPDATE carrinho_itens
-            SET quantidade = ?
-            WHERE id_item = ? AND id_cliente = ?`,
-            [quantidade, id_item, id_cliente]
-        );
-
-        return resultado.affectedRows > 0;
-    }
-
-    async removeItem(id_cliente: number,id_item: number): Promise<boolean> {
+    async removeItem(id_cliente: number, id_item: number): Promise<boolean> {
         const resultado = await executarComandoSQL<ResultSetHeader>(
             `DELETE FROM carrinho_itens
-            WHERE id_item = ? AND id_cliente = ?`,
+             WHERE id_item = ? AND id_cliente = ?`,
             [id_item, id_cliente]
         );
 
         return resultado.affectedRows > 0;
     }
 
-    async limpaCarrinho(id_cliente: number,conexao: PoolConnection): Promise<void> {
+    async limpaCarrinhoDoCliente(id_cliente: number, conexao?: PoolConnection): Promise<void> {
         await executarComandoSQL(
             `DELETE FROM carrinho_itens WHERE id_cliente = ?`,
-            [id_cliente], conexao
-        );
-    }
-
-    async limpaCarrinhoDoCliente(id_cliente: number): Promise<void> {
-        await executarComandoSQL(
-            `DELETE FROM carrinho_itens WHERE id_cliente = ?`,
-            [id_cliente]
+            [id_cliente],
+            conexao
         );
     }
 }

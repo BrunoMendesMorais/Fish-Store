@@ -2,24 +2,14 @@ import { Response } from 'express';
 import { EnderecoService } from '../services/enderecoService';
 import { AuthRequest } from '../services/AutenticacaoService';
 import { ErrorApp } from '../models/Error';
+import { responderErro } from '../utils/erroResponse';
 
 export class EnderecoController {
     enderecoService = new EnderecoService();
 
-    private trataErro(res: Response, erro: unknown, mensagemPadrao: string) {
-        if (erro instanceof ErrorApp) {
-            res.status(erro.status).json({ message: erro.message });
-        } else if (erro instanceof Error && (erro.cause === 400 || erro.cause === 404)) {
-            res.status(Number(erro.cause)).json({ message: erro.message });
-        } else {
-            console.error(erro);
-            res.status(500).json({ message: mensagemPadrao });
-        }
-    }
-
     private validarProprietario(req: AuthRequest): void {
         if (Number(req.params.id_cliente) !== req.usuarioId) {
-            throw new ErrorApp(403, 'O ID do cliente na URL deve corresponder ao usuário autenticado.');
+            throw new ErrorApp(403, 'O ID do cliente na URL deve corresponder ao usuário autenticado.', 'ACESSO_NEGADO');
         }
     }
 
@@ -29,7 +19,7 @@ export class EnderecoController {
             const endereco = await this.enderecoService.insereEndereco(Number(req.params.id_cliente), req.body);
             res.status(201).json(endereco);
         } catch (erro) {
-            this.trataErro(res, erro, 'Erro ao cadastrar endereco.');
+            responderErro(res, erro, 'Erro ao cadastrar endereço.');
         }
     }
 
@@ -39,7 +29,7 @@ export class EnderecoController {
             const enderecos = await this.enderecoService.listaEnderecos(Number(req.params.id_cliente));
             res.status(200).json(enderecos);
         } catch (erro) {
-            this.trataErro(res, erro, 'Erro ao listar enderecos.');
+            responderErro(res, erro, 'Erro ao listar endereços.');
         }
     }
 
@@ -52,7 +42,7 @@ export class EnderecoController {
             );
             res.status(200).json(endereco);
         } catch (erro) {
-            this.trataErro(res, erro, 'Erro ao consultar endereco.');
+            responderErro(res, erro, 'Erro ao consultar endereço.');
         }
     }
 
@@ -66,7 +56,7 @@ export class EnderecoController {
             );
             res.status(204).end();
         } catch (erro) {
-            this.trataErro(res, erro, 'Erro ao atualizar endereco.');
+            responderErro(res, erro, 'Erro ao atualizar endereço.');
         }
     }
 
@@ -79,7 +69,7 @@ export class EnderecoController {
             );
             res.status(204).end();
         } catch (erro) {
-            this.trataErro(res, erro, 'Erro ao excluir endereco.');
+            responderErro(res, erro, 'Erro ao excluir endereço.');
         }
     }
 }

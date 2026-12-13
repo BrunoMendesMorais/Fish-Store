@@ -9,7 +9,10 @@ export class Carrinho {
         public preco_final_unidade?: number,
         public desconto?: number,
         public estoque?: number,
-        public status_produto?: string,
-        public subtotal?: number
+        public status_produto?: 'disponivel' | 'indisponivel',
+        public subtotal?: number,
+        public subtotal_bruto?: number,
+        public desconto_total?: number,
+        public url_img?: string | null
     ) {}
 }

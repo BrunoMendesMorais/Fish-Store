@@ -1,79 +1,121 @@
 import { Compra } from '../models/compra';
-import { CompraRepository } from '../repositories/compraRepository';
+import { CompraRepository, ItemSolicitadoCompra } from '../repositories/compraRepository';
 import { ErrorApp } from '../models/Error';
-import { UsuarioRepository } from '../repositories/UsuarioRepository';
+
+const STATUS_VALIDOS = ['Em-aberto', 'Entregue', 'Cancelado'] as const;
 
 export class CompraService {
-    compraRepository = CompraRepository.getInstance()
+    compraRepository = CompraRepository.getInstance();
 
-    async finalizarCompra(id_cliente: number, id_pagamento: number, id_endereco: number): Promise<Compra> {
-        for (const [id, nome] of [[id_cliente, 'id_cliente'], [id_pagamento, 'id_pagamento'], [id_endereco, 'id_endereco']] as [number, string][]) {
-            if (!Number.isInteger(id) || id <= 0 || id > 2147483647) {
-                throw new ErrorApp(400, `${nome} deve ser um inteiro positivo válido.`);
-            }
+    private validarIdPositivo(id: unknown, nome: string): number {
+        const num = Number(id);
+        if (!Number.isInteger(num) || num <= 0 || num > 2147483647) {
+            throw new ErrorApp(400, `${nome} deve ser um inteiro positivo válido.`, 'VALIDACAO_INVALIDA');
         }
-        return this.compraRepository.finalizarCompra(id_cliente, id_pagamento, id_endereco);
+        return num;
+    }
+
+    async finalizarCompra(
+        id_cliente: number,
+        dados: { id_endereco?: unknown; itens?: unknown; origem_carrinho?: unknown }
+    ): Promise<Compra> {
+        const idClienteValidado = this.validarIdPositivo(id_cliente, 'id_cliente');
+        const idEnderecoValidado = this.validarIdPositivo(dados?.id_endereco, 'id_endereco');
+
+        let itensSolicitados: ItemSolicitadoCompra[] | undefined;
+        if (dados?.itens !== undefined) {
+            if (!Array.isArray(dados.itens) || dados.itens.length === 0) {
+                throw new ErrorApp(
+                    400,
+                    'O campo itens deve ser um array com pelo menos 1 item válido.',
+                    'VALIDACAO_INVALIDA',
+                    [{ campo: 'itens', mensagem: 'Informe ao menos um item para compra.' }]
+                );
+            }
+            itensSolicitados = dados.itens.map((item: any, idx: number) => {
+                if (!item || typeof item !== 'object') {
+                    throw new ErrorApp(400, `Item na posição ${idx} é inválido.`, 'VALIDACAO_INVALIDA');
+                }
+                return {
+                    id_produto: this.validarIdPositivo(item.id_produto, `itens[${idx}].id_produto`),
+                    quantidade: this.validarIdPositivo(item.quantidade, `itens[${idx}].quantidade`)
+                };
+            });
+        }
+
+        let origemCarrinho = true;
+        if (dados?.origem_carrinho !== undefined) {
+            if (typeof dados.origem_carrinho !== 'boolean') {
+                throw new ErrorApp(400, 'origem_carrinho deve ser booleano.', 'VALIDACAO_INVALIDA');
+            }
+            origemCarrinho = dados.origem_carrinho;
+        }
+
+        return this.compraRepository.finalizarCompra(
+            idClienteValidado,
+            idEnderecoValidado,
+            itensSolicitados,
+            origemCarrinho
+        );
     }
 
     async listaCompras(id_cliente: number): Promise<Compra[]> {
-        if (!Number.isInteger(id_cliente) || id_cliente <= 0 || id_cliente > 2147483647) {
-            throw new ErrorApp(400,'id_cliente deve ser um inteiro positivo valido.');
-        }
-        return this.compraRepository.listaCompras(id_cliente);
+        const id = this.validarIdPositivo(id_cliente, 'id_cliente');
+        return this.compraRepository.listaCompras(id);
     }
 
     async listaCompraID(id_cliente: number, id_compra: number): Promise<Compra> {
-        if (!Number.isInteger(id_cliente) || id_cliente <= 0 || id_cliente > 2147483647) {
-            throw new ErrorApp(400,'id_cliente deve ser um inteiro positivo valido.');
-        }
-        if (!Number.isInteger(id_compra) || id_compra <= 0 || id_compra > 2147483647) {
-            throw new ErrorApp(400,'id_compra deve ser um inteiro positivo valido.');
-        }
-        const compra = await this.compraRepository.listaCompraID(id_cliente, id_compra);
+        const idCliente = this.validarIdPositivo(id_cliente, 'id_cliente');
+        const idCompra = this.validarIdPositivo(id_compra, 'id_compra');
+
+        const compra = await this.compraRepository.listaCompraID(idCliente, idCompra);
         if (!compra) {
-            throw new ErrorApp(404,'Nao existe compra com este ID');
+            throw new ErrorApp(404, 'Não existe compra com este ID.', 'PEDIDO_NAO_ENCONTRADO');
         }
         return compra;
     }
 
-    async cancelarCompra(id_cliente: number, id_compra: number){
-        const compra = await this.listaCompraID(id_cliente, id_compra)
-        if(compra.status !== 'Em aberto'){
-            throw new ErrorApp(409, 'Apenas compras em aberto podem ser canceladas')
+    async listaTodasCompras(status?: unknown): Promise<Compra[]> {
+        let statusFiltro: string | undefined;
+        if (status !== undefined && status !== '') {
+            if (typeof status !== 'string' || !STATUS_VALIDOS.includes(status.trim() as any)) {
+                throw new ErrorApp(
+                    400,
+                    "Status de filtro inválido. Use 'Em-aberto', 'Entregue' ou 'Cancelado'.",
+                    'STATUS_INVALIDO'
+                );
+            }
+            statusFiltro = status.trim();
         }
-        return this.compraRepository.cancelarCompra(id_cliente, id_compra)
+        return this.compraRepository.listaTodasCompras(statusFiltro);
     }
 
-    async atualizaStatus(id_cliente: number, id_compra: number){
-        if (!Number.isInteger(id_cliente) || id_cliente <= 0 || id_cliente > 2147483647) {
-            throw new ErrorApp(400, 'id_cliente deve ser um inteiro positivo valido.');
-        }
-        if (!Number.isInteger(id_compra) || id_compra <= 0 || id_compra > 2147483647) {
-            throw new ErrorApp(400, 'id_compra deve ser um inteiro positivo valido.');
-        }
-
-        const usuario = await UsuarioRepository.getInstance().listaUsuarioPorId(id_cliente);
-        if (!usuario?.adm) {
-            throw new ErrorApp(403, 'Apenas administradores podem atualizar o status da compra.');
-        }
-
-        const compra = await this.compraRepository.listaCompraPorId(id_compra);
+    async listaCompraAdminPorId(id_compra: number): Promise<Compra> {
+        const idCompra = this.validarIdPositivo(id_compra, 'id_compra');
+        const compra = await this.compraRepository.listaCompraPorId(idCompra);
         if (!compra) {
-            throw new ErrorApp(404, 'Nao existe compra com este ID.');
+            throw new ErrorApp(404, 'Pedido não encontrado.', 'PEDIDO_NAO_ENCONTRADO');
+        }
+        return compra;
+    }
+
+    async cancelarCompra(id_cliente: number, id_compra: number, isAdmin: boolean = false): Promise<Compra> {
+        const idCliente = this.validarIdPositivo(id_cliente, 'id_cliente');
+        const idCompra = this.validarIdPositivo(id_compra, 'id_compra');
+        return this.compraRepository.cancelarCompra(idCliente, idCompra, isAdmin);
+    }
+
+    async atualizaStatus(id_compra: number, status: unknown): Promise<Compra> {
+        const idCompra = this.validarIdPositivo(id_compra, 'id_compra');
+        if (status !== 'Entregue' && status !== 'Cancelado') {
+            throw new ErrorApp(
+                400,
+                "Status inválido. Informe 'Entregue' ou 'Cancelado'.",
+                'STATUS_INVALIDO',
+                [{ campo: 'status', mensagem: "Valores aceitos: 'Entregue' ou 'Cancelado'." }]
+            );
         }
 
-        const transicoes: Record<string, string> = {
-            'Em aberto': 'Encerrado'
-        };
-        const novoStatus = transicoes[compra.status];
-        if (!novoStatus) {
-            throw new ErrorApp(409, `A compra com status ${compra.status} nao pode ser encerrada por esta operacao.`);
-        }
-
-        const atualizada = await this.compraRepository.atualizaStatus(id_compra, novoStatus, compra.status);
-        if (!atualizada) {
-            throw new ErrorApp(404, 'Nao foi possivel atualizar o status da compra.');
-        }
-        return atualizada;
+        return this.compraRepository.atualizarStatusAdmin(idCompra, status);
     }
 }

@@ -1,3 +1,5 @@
+import { ProdutoImg } from './ProdutoImg';
+
 export class Produto {
     constructor(
         public id_produto: number,
@@ -8,6 +10,8 @@ export class Produto {
         public desconto: number,
         public id_categoria: number,
         public estoque: number,
-        public status: string
+        public status: string,
+        public imagens?: ProdutoImg[],
+        public disponivel?: boolean
     ) {}
 }
