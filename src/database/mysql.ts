@@ -14,20 +14,69 @@ import { EnderecoCompraRepository } from '../repositories/EnderecoCompraReposito
 import { CarrinhoRepository } from '../repositories/carrinhoRepository';
 import { executarSeedInicial } from './seed';
 
-const dbConfig = {
-    host: process.env.DB_HOST ?? 'localhost',
-    port: Number(process.env.DB_PORT ?? 3306),
-    user: process.env.DB_USER ?? 'root',
-    password: process.env.DB_PASSWORD ?? '',
-    database: process.env.DB_NAME ?? 'FISH_STORE',
-    dateStrings: true
-};
+export interface ConfiguracaoBanco {
+    host: string;
+    port: number;
+    user: string;
+    password: string;
+    database: string;
+    dateStrings: boolean;
+    connectTimeout: number;
+    ssl?: {
+        rejectUnauthorized: boolean;
+        ca?: string;
+    };
+}
+
+export function montarConfiguracaoBanco(env: NodeJS.ProcessEnv = process.env): ConfiguracaoBanco {
+    let host = env.DB_HOST ?? 'localhost';
+    let port = Number(env.DB_PORT ?? 3306);
+    let user = env.DB_USER ?? 'root';
+    let password = env.DB_PASSWORD ?? '';
+    let database = env.DB_NAME ?? 'FISH_STORE';
+    let exigeSslUrl = false;
+
+    if (env.DATABASE_URL && env.DATABASE_URL.trim()) {
+        const parsed = new URL(env.DATABASE_URL.trim());
+        host = parsed.hostname;
+        port = parsed.port ? Number(parsed.port) : 3306;
+        user = decodeURIComponent(parsed.username);
+        password = decodeURIComponent(parsed.password);
+        database = parsed.pathname.replace(/^\/+/, '') || database;
+
+        const sslParam = (parsed.searchParams.get('ssl-mode') ?? parsed.searchParams.get('ssl') ?? '').toLowerCase();
+        exigeSslUrl = ['required', 'verify_ca', 'verify_identity', 'true', '1'].includes(sslParam);
+    }
+
+    const usarSsl = env.DB_SSL === 'true' || (env.DB_SSL !== 'false' && exigeSslUrl);
+    const ssl = usarSsl
+        ? {
+              rejectUnauthorized: env.DB_SSL_REJECT_UNAUTHORIZED === 'true',
+              ...(env.DB_SSL_CA ? { ca: env.DB_SSL_CA.replace(/\\n/g, '\n') } : {})
+          }
+        : undefined;
+
+    return {
+        host,
+        port,
+        user,
+        password,
+        database,
+        dateStrings: true,
+        connectTimeout: 15000,
+        ...(ssl ? { ssl } : {})
+    };
+}
+
+const dbConfig = montarConfiguracaoBanco();
 
 export const banco = mysql.createPool({
     ...dbConfig,
     waitForConnections: true,
     connectionLimit: 10,
-    queueLimit: 0
+    queueLimit: 0,
+    enableKeepAlive: true,
+    keepAliveInitialDelay: 10000
 });
 
 export async function executarComandoSQL<T = any>(
@@ -132,19 +181,30 @@ export async function inicializarBanco(): Promise<void> {
     ];
 
     try {
-        const bootstrap = await mysql.createConnection({
-            host: dbConfig.host,
-            port: dbConfig.port,
-            user: dbConfig.user,
-            password: dbConfig.password
-        });
-        const nomeBanco = dbConfig.database.replace(/`/g, '``');
-        try {
-            await bootstrap.execute(
-                `CREATE DATABASE IF NOT EXISTS \`${nomeBanco}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`
-            );
-        } finally {
-            await bootstrap.end();
+        if (process.env.NODE_ENV !== 'production' && process.env.SKIP_DB_CREATE !== 'true') {
+            try {
+                const bootstrap = await mysql.createConnection({
+                    host: dbConfig.host,
+                    port: dbConfig.port,
+                    user: dbConfig.user,
+                    password: dbConfig.password,
+                    connectTimeout: dbConfig.connectTimeout,
+                    ...(dbConfig.ssl ? { ssl: dbConfig.ssl } : {})
+                });
+                const nomeBanco = dbConfig.database.replace(/`/g, '``');
+                try {
+                    await bootstrap.execute(
+                        `CREATE DATABASE IF NOT EXISTS \`${nomeBanco}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`
+                    );
+                } finally {
+                    await bootstrap.end();
+                }
+            } catch (bootstrapErr) {
+                console.warn(
+                    'Aviso: não foi possível criar o banco automaticamente (prosseguindo com o banco já existente):',
+                    bootstrapErr instanceof Error ? bootstrapErr.message : bootstrapErr
+                );
+            }
         }
 
         await testarConexao();
@@ -156,7 +216,11 @@ export async function inicializarBanco(): Promise<void> {
         await aplicarMigracoes();
         await TipoPagamentoRepository.inicializarPadrao();
 
-        if (process.env.SKIP_SEED !== 'true') {
+        const deveRodarSeed =
+            process.env.SKIP_SEED !== 'true' &&
+            (process.env.NODE_ENV !== 'production' || process.env.RUN_SEED === 'true');
+
+        if (deveRodarSeed) {
             await executarSeedInicial();
         }
 

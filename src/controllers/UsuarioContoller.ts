@@ -6,10 +6,15 @@ import { responderErro } from '../utils/erroResponse';
 import { removerArquivoUploadLocal, validarESalvarImagem } from '../utils/uploadImagem';
 
 function cookieOpcoes(maxAgeMs?: number) {
+    const rawSameSite = (process.env.COOKIE_SAMESITE ?? 'lax').toLowerCase();
+    const sameSite: 'lax' | 'none' | 'strict' =
+        rawSameSite === 'none' || rawSameSite === 'strict' ? rawSameSite : 'lax';
+    const secure = process.env.NODE_ENV === 'production' || sameSite === 'none';
+
     return {
         httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax' as const,
+        secure,
+        sameSite,
         ...(maxAgeMs !== undefined ? { maxAge: maxAgeMs } : {})
     };
 }

@@ -8,6 +8,10 @@ import { responderErro } from './erroResponse';
 
 const LIMITE_BYTES_IMAGEM = 2 * 1024 * 1024; // 2 MB
 
+export const UPLOADS_ROOT = process.env.UPLOADS_DIR
+    ? path.resolve(process.env.UPLOADS_DIR)
+    : path.resolve(__dirname, '..', '..', 'uploads');
+
 const upload = multer({
     storage: multer.memoryStorage(),
     limits: { fileSize: LIMITE_BYTES_IMAGEM }
@@ -146,7 +150,7 @@ export async function validarESalvarImagem(
 ): Promise<string> {
     const { extNormalizada } = validarBufferImagem(file);
 
-    const diretorioDestino = path.resolve(process.cwd(), 'uploads', subpasta);
+    const diretorioDestino = path.join(UPLOADS_ROOT, subpasta);
     await fs.mkdir(diretorioDestino, { recursive: true });
 
     const nomeArquivo = `${randomUUID()}${extNormalizada}`;
@@ -173,7 +177,7 @@ export async function removerArquivoUploadLocal(urlImg: string | null | undefine
         return;
     }
 
-    const baseDir = path.resolve(process.cwd(), 'uploads');
+    const baseDir = UPLOADS_ROOT;
     const alvo = path.resolve(baseDir, caminhoAposUploads);
 
     // Proteção contra path traversal

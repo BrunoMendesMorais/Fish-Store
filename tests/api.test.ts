@@ -10,7 +10,7 @@ import { paraIso8601 } from '../src/utils/datas';
 import { criarRespostaErro, responderErro } from '../src/utils/erroResponse';
 import { detectarTipoPorMagicBytes, removerArquivoUploadLocal, validarBufferImagem } from '../src/utils/uploadImagem';
 import { validarTelefone12Digitos } from '../src/services/UsuarioService';
-import banco, { fecharConexao, inicializarBanco } from '../src/database/mysql';
+import banco, { fecharConexao, inicializarBanco, montarConfiguracaoBanco } from '../src/database/mysql';
 
 const PNG_VALIDO = Buffer.from([
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
@@ -149,9 +149,43 @@ test('Upload de imagem: valida magic bytes, MIME, extensão e limite de 2 MB', (
     );
 });
 
+test('Banco nuvem: interpreta DATABASE_URL e SSL/TLS corretamente', () => {
+    const cfgUrl = montarConfiguracaoBanco({
+        DATABASE_URL: 'mysql://usr%401:s3nh%40@db.aivencloud.com:25060/fish_db?ssl-mode=REQUIRED'
+    });
+    assert.equal(cfgUrl.host, 'db.aivencloud.com');
+    assert.equal(cfgUrl.port, 25060);
+    assert.equal(cfgUrl.user, 'usr@1');
+    assert.equal(cfgUrl.password, 's3nh@');
+    assert.equal(cfgUrl.database, 'fish_db');
+    assert.deepEqual(cfgUrl.ssl, { rejectUnauthorized: false });
+
+    const cfgEnv = montarConfiguracaoBanco({
+        DB_HOST: 'mysql.exemplo.com',
+        DB_PORT: '3307',
+        DB_USER: 'admin',
+        DB_PASSWORD: '123',
+        DB_NAME: 'loja',
+        DB_SSL: 'true',
+        DB_SSL_REJECT_UNAUTHORIZED: 'true',
+        DB_SSL_CA: 'LINE1\\nLINE2'
+    });
+    assert.equal(cfgEnv.host, 'mysql.exemplo.com');
+    assert.equal(cfgEnv.port, 3307);
+    assert.deepEqual(cfgEnv.ssl, { rejectUnauthorized: true, ca: 'LINE1\nLINE2' });
+});
+
 test('HTTP Base: CORS, OpenAPI, Swagger UI, JSON inválido e 404 padronizado', async () => {
     const srv = await iniciarServidorTeste();
     try {
+        const resHealth = await fetch(`${srv.baseUrl}/health`, {
+            headers: { Origin: 'http://localhost:4200' }
+        });
+        assert.equal(resHealth.status, 200);
+        const healthBody = (await resHealth.json()) as any;
+        assert.equal(healthBody.status, 'ok');
+        assert.equal(resHealth.headers.get('access-control-expose-headers'), 'X-Total-Count');
+
         const resCors = await fetch(`${srv.baseUrl}/openapi.json`, {
             headers: { Origin: 'http://localhost:4200' }
         });

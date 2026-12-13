@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: fish-store-api
+    runtime: node
+    plan: free
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES
+        value: "86400"
+      - key: COOKIE_SAMESITE
+        value: none
+      - key: CORS_ORIGIN
+        sync: false
+      - key: SKIP_DB_CREATE
+        value: "true"
+      - key: SKIP_SEED
+        value: "true"
+      - key: DB_SSL
+        value: "true"
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "3306"
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_NAME
+        sync: false

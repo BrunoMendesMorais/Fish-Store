@@ -1,7 +1,6 @@
 import express, { NextFunction, Request, Response } from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
-import path from 'node:path';
 import swaggerUi from 'swagger-ui-express';
 import 'dotenv/config';
 
@@ -9,10 +8,13 @@ import router from './routes/router';
 import { inicializarBanco } from './database/mysql';
 import { openApiSpec } from './docs/openapi';
 import { criarRespostaErro, responderErro } from './utils/erroResponse';
+import { UPLOADS_ROOT } from './utils/uploadImagem';
 
 const app = express();
+app.set('trust proxy', 1);
 
-const PORT = process.env.PORT || 3000;
+const PORT = Number(process.env.PORT) || 3000;
+const HOST = process.env.HOST || '0.0.0.0';
 
 const origensPermitidas = (process.env.CORS_ORIGIN ?? 'http://localhost:4200')
     .split(',')
@@ -28,14 +30,19 @@ app.use(
                 callback(null, false);
             }
         },
-        credentials: true
+        credentials: true,
+        exposedHeaders: ['X-Total-Count']
     })
 );
 
 app.use(express.json());
 app.use(cookieParser());
 
-app.use('/uploads', express.static(path.resolve(process.cwd(), 'uploads')));
+app.use('/uploads', express.static(UPLOADS_ROOT));
+
+app.get('/health', (_req, res) => {
+    res.status(200).json({ status: 'ok', env: process.env.NODE_ENV ?? 'development' });
+});
 
 app.get('/openapi.json', (_req, res) => {
     res.status(200).json(openApiSpec);
@@ -63,8 +70,8 @@ app.use((erro: unknown, _req: Request, res: Response, next: NextFunction) => {
 export async function startServer() {
     try {
         await inicializarBanco();
-        return app.listen(PORT, () => {
-            console.log(`Servidor rodando em http://localhost:${PORT}`);
+        return app.listen(PORT, HOST, () => {
+            console.log(`Servidor rodando em http://${HOST}:${PORT}`);
         });
     } catch {
         process.exit(1);
