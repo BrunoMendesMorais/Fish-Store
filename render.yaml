@@ -17,16 +17,16 @@ services:
         value: none
       - key: CORS_ORIGIN
         sync: false
-      - key: SKIP_DB_CREATE
-        value: "true"
       - key: SKIP_SEED
         value: "true"
       - key: DB_SSL
         value: "true"
+      - key: DB_SSL_REJECT_UNAUTHORIZED
+        value: "true"
       - key: DB_HOST
         sync: false
       - key: DB_PORT
-        value: "3306"
+        value: "4000"
       - key: DB_USER
         sync: false
       - key: DB_PASSWORD

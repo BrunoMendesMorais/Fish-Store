@@ -49,7 +49,7 @@ async function verificarMysqlDisponivel(): Promise<boolean> {
     const port = Number(process.env.DB_PORT ?? 3306);
     return new Promise((resolve) => {
         const socket = net.createConnection({ host, port });
-        socket.setTimeout(1000);
+        socket.setTimeout(5000);
         socket.on('connect', () => {
             socket.destroy();
             resolve(true);
@@ -149,7 +149,7 @@ test('Upload de imagem: valida magic bytes, MIME, extensão e limite de 2 MB', (
     );
 });
 
-test('Banco nuvem: interpreta DATABASE_URL e SSL/TLS corretamente', () => {
+test('Banco nuvem: interpreta DATABASE_URL, TiDB Cloud e SSL/TLS corretamente', () => {
     const cfgUrl = montarConfiguracaoBanco({
         DATABASE_URL: 'mysql://usr%401:s3nh%40@db.aivencloud.com:25060/fish_db?ssl-mode=REQUIRED'
     });
@@ -158,7 +158,17 @@ test('Banco nuvem: interpreta DATABASE_URL e SSL/TLS corretamente', () => {
     assert.equal(cfgUrl.user, 'usr@1');
     assert.equal(cfgUrl.password, 's3nh@');
     assert.equal(cfgUrl.database, 'fish_db');
-    assert.deepEqual(cfgUrl.ssl, { rejectUnauthorized: false });
+    assert.deepEqual(cfgUrl.ssl, { minVersion: 'TLSv1.2', rejectUnauthorized: true });
+
+    const cfgTidb = montarConfiguracaoBanco({
+        DB_HOST: 'gateway01.us-east-1.prod.aws.tidbcloud.com',
+        DB_PORT: '4000',
+        DB_USER: 'user.root',
+        DB_PASSWORD: 'secret',
+        DB_NAME: 'fishstore'
+    });
+    assert.equal(cfgTidb.port, 4000);
+    assert.deepEqual(cfgTidb.ssl, { minVersion: 'TLSv1.2', rejectUnauthorized: true });
 
     const cfgEnv = montarConfiguracaoBanco({
         DB_HOST: 'mysql.exemplo.com',
@@ -167,12 +177,12 @@ test('Banco nuvem: interpreta DATABASE_URL e SSL/TLS corretamente', () => {
         DB_PASSWORD: '123',
         DB_NAME: 'loja',
         DB_SSL: 'true',
-        DB_SSL_REJECT_UNAUTHORIZED: 'true',
+        DB_SSL_REJECT_UNAUTHORIZED: 'false',
         DB_SSL_CA: 'LINE1\\nLINE2'
     });
     assert.equal(cfgEnv.host, 'mysql.exemplo.com');
     assert.equal(cfgEnv.port, 3307);
-    assert.deepEqual(cfgEnv.ssl, { rejectUnauthorized: true, ca: 'LINE1\nLINE2' });
+    assert.deepEqual(cfgEnv.ssl, { minVersion: 'TLSv1.2', rejectUnauthorized: false, ca: 'LINE1\nLINE2' });
 });
 
 test('HTTP Base: CORS, OpenAPI, Swagger UI, JSON inválido e 404 padronizado', async () => {
@@ -231,7 +241,7 @@ test('HTTP Base: CORS, OpenAPI, Swagger UI, JSON inválido e 404 padronizado', a
 test('Integração E2E: fluxo completo com MySQL', async (t) => {
     const mysqlOk = await verificarMysqlDisponivel();
     if (!mysqlOk) {
-        t.skip('MySQL não está acessível em localhost:3306; pulando testes E2E.');
+        t.skip(`Banco não está acessível em ${process.env.DB_HOST ?? 'localhost'}:${process.env.DB_PORT ?? 3306}; pulando testes E2E.`);
         return;
     }
 

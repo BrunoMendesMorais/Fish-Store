@@ -1,4 +1,6 @@
 import mysql, { PoolConnection, RowDataPacket } from 'mysql2/promise';
+import fs from 'node:fs';
+import path from 'node:path';
 import dotenv from 'dotenv';
 dotenv.config();
 
@@ -23,6 +25,7 @@ export interface ConfiguracaoBanco {
     dateStrings: boolean;
     connectTimeout: number;
     ssl?: {
+        minVersion: 'TLSv1.2';
         rejectUnauthorized: boolean;
         ca?: string;
     };
@@ -48,11 +51,21 @@ export function montarConfiguracaoBanco(env: NodeJS.ProcessEnv = process.env): C
         exigeSslUrl = ['required', 'verify_ca', 'verify_identity', 'true', '1'].includes(sslParam);
     }
 
-    const usarSsl = env.DB_SSL === 'true' || (env.DB_SSL !== 'false' && exigeSslUrl);
+    const exigeSslTidb = host.toLowerCase().endsWith('.tidbcloud.com');
+    const usarSsl = env.DB_SSL === 'true' || (env.DB_SSL !== 'false' && (exigeSslUrl || exigeSslTidb));
+
+    let ca: string | undefined;
+    if (env.DB_SSL_CA_PATH && env.DB_SSL_CA_PATH.trim()) {
+        ca = fs.readFileSync(path.resolve(env.DB_SSL_CA_PATH.trim()), 'utf8');
+    } else if (env.DB_SSL_CA && env.DB_SSL_CA.trim()) {
+        ca = env.DB_SSL_CA.replace(/\\n/g, '\n');
+    }
+
     const ssl = usarSsl
         ? {
-              rejectUnauthorized: env.DB_SSL_REJECT_UNAUTHORIZED === 'true',
-              ...(env.DB_SSL_CA ? { ca: env.DB_SSL_CA.replace(/\\n/g, '\n') } : {})
+              minVersion: 'TLSv1.2' as const,
+              rejectUnauthorized: env.DB_SSL_REJECT_UNAUTHORIZED !== 'false',
+              ...(ca ? { ca } : {})
           }
         : undefined;
 
@@ -105,14 +118,25 @@ export async function testarConexao(): Promise<void> {
     }
 }
 
-async function colunaExiste(tabela: string, coluna: string): Promise<boolean> {
+interface InfoColuna {
+    IS_NULLABLE: string;
+    COLUMN_DEFAULT: string | null;
+}
+
+async function obterInfoColuna(tabela: string, coluna: string): Promise<InfoColuna | null> {
     const linhas = await executarComandoSQL<RowDataPacket[]>(
-        `SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS
+        `SELECT IS_NULLABLE, COLUMN_DEFAULT FROM INFORMATION_SCHEMA.COLUMNS
          WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?
          LIMIT 1`,
         [tabela, coluna]
     );
-    return linhas.length > 0;
+    if (linhas.length === 0) return null;
+    return {
+        IS_NULLABLE: String(linhas[0].IS_NULLABLE),
+        COLUMN_DEFAULT: linhas[0].COLUMN_DEFAULT !== null && linhas[0].COLUMN_DEFAULT !== undefined
+            ? String(linhas[0].COLUMN_DEFAULT)
+            : null
+    };
 }
 
 async function indiceExiste(tabela: string, indice: string): Promise<boolean> {
@@ -127,27 +151,42 @@ async function indiceExiste(tabela: string, indice: string): Promise<boolean> {
 
 async function aplicarMigracoes(): Promise<void> {
     // Usuário: ativo, token nullable, telefone NOT NULL
-    if (!(await colunaExiste('usuario', 'ativo'))) {
+    if (!(await obterInfoColuna('usuario', 'ativo'))) {
         await executarComandoSQL('ALTER TABLE usuario ADD COLUMN ativo BOOLEAN NOT NULL DEFAULT TRUE');
     }
-    await executarComandoSQL('ALTER TABLE usuario MODIFY COLUMN token VARCHAR(512) NULL');
-    await executarComandoSQL(
-        "UPDATE usuario SET telefone = '000000000000' WHERE telefone IS NULL OR TRIM(telefone) = ''"
-    );
-    await executarComandoSQL('ALTER TABLE usuario MODIFY COLUMN telefone VARCHAR(20) NOT NULL');
+    const colToken = await obterInfoColuna('usuario', 'token');
+    if (colToken && colToken.IS_NULLABLE !== 'YES') {
+        await executarComandoSQL('ALTER TABLE usuario MODIFY COLUMN token VARCHAR(512) NULL');
+    }
+    const colTel = await obterInfoColuna('usuario', 'telefone');
+    if (colTel && colTel.IS_NULLABLE !== 'NO') {
+        await executarComandoSQL(
+            "UPDATE usuario SET telefone = '000000000000' WHERE telefone IS NULL OR TRIM(telefone) = ''"
+        );
+        await executarComandoSQL('ALTER TABLE usuario MODIFY COLUMN telefone VARCHAR(20) NOT NULL');
+    }
 
     // Compra: data_entrega, status padrão Em-aberto, id_pagamento nullable
-    if (!(await colunaExiste('compra', 'data_entrega'))) {
+    if (!(await obterInfoColuna('compra', 'data_entrega'))) {
         await executarComandoSQL('ALTER TABLE compra ADD COLUMN data_entrega DATETIME NULL AFTER data');
     }
-    await executarComandoSQL("UPDATE compra SET status = 'Em-aberto' WHERE status = 'Em aberto'");
-    await executarComandoSQL("UPDATE compra SET status = 'Entregue' WHERE status = 'Encerrado'");
-    await executarComandoSQL("ALTER TABLE compra MODIFY COLUMN status VARCHAR(30) NOT NULL DEFAULT 'Em-aberto'");
-    await executarComandoSQL('ALTER TABLE compra MODIFY COLUMN id_pagamento INT NULL');
+    const colCompraStatus = await obterInfoColuna('compra', 'status');
+    if (colCompraStatus && colCompraStatus.COLUMN_DEFAULT !== 'Em-aberto') {
+        await executarComandoSQL("UPDATE compra SET status = 'Em-aberto' WHERE status = 'Em aberto'");
+        await executarComandoSQL("UPDATE compra SET status = 'Entregue' WHERE status = 'Encerrado'");
+        await executarComandoSQL("ALTER TABLE compra MODIFY COLUMN status VARCHAR(30) NOT NULL DEFAULT 'Em-aberto'");
+    }
+    const colPag = await obterInfoColuna('compra', 'id_pagamento');
+    if (colPag && colPag.IS_NULLABLE !== 'YES') {
+        await executarComandoSQL('ALTER TABLE compra MODIFY COLUMN id_pagamento INT NULL');
+    }
 
     // Produto: desconto NOT NULL DEFAULT 0.00
-    await executarComandoSQL('UPDATE produto SET desconto = 0.00 WHERE desconto IS NULL');
-    await executarComandoSQL('ALTER TABLE produto MODIFY COLUMN desconto DECIMAL(10,2) NOT NULL DEFAULT 0.00');
+    const colDesc = await obterInfoColuna('produto', 'desconto');
+    if (colDesc && colDesc.IS_NULLABLE !== 'NO') {
+        await executarComandoSQL('UPDATE produto SET desconto = 0.00 WHERE desconto IS NULL');
+        await executarComandoSQL('ALTER TABLE produto MODIFY COLUMN desconto DECIMAL(10,2) NOT NULL DEFAULT 0.00');
+    }
 
     // Carrinho: unicidade por (id_cliente, id_produto)
     if (!(await indiceExiste('carrinho_itens', 'uq_carrinho_cliente_produto'))) {
@@ -181,32 +220,6 @@ export async function inicializarBanco(): Promise<void> {
     ];
 
     try {
-        if (process.env.NODE_ENV !== 'production' && process.env.SKIP_DB_CREATE !== 'true') {
-            try {
-                const bootstrap = await mysql.createConnection({
-                    host: dbConfig.host,
-                    port: dbConfig.port,
-                    user: dbConfig.user,
-                    password: dbConfig.password,
-                    connectTimeout: dbConfig.connectTimeout,
-                    ...(dbConfig.ssl ? { ssl: dbConfig.ssl } : {})
-                });
-                const nomeBanco = dbConfig.database.replace(/`/g, '``');
-                try {
-                    await bootstrap.execute(
-                        `CREATE DATABASE IF NOT EXISTS \`${nomeBanco}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`
-                    );
-                } finally {
-                    await bootstrap.end();
-                }
-            } catch (bootstrapErr) {
-                console.warn(
-                    'Aviso: não foi possível criar o banco automaticamente (prosseguindo com o banco já existente):',
-                    bootstrapErr instanceof Error ? bootstrapErr.message : bootstrapErr
-                );
-            }
-        }
-
         await testarConexao();
 
         for (const query of schemas) {
