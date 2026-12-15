@@ -4,7 +4,7 @@ import http from 'node:http';
 import net from 'node:net';
 import multer from 'multer';
 
-import app from '../src/app';
+import app, { carregarOrigensPermitidas, origemEhPermitida } from '../src/app';
 import { ErrorApp } from '../src/models/Error';
 import { paraIso8601 } from '../src/utils/datas';
 import { criarRespostaErro, responderErro } from '../src/utils/erroResponse';
@@ -183,6 +183,18 @@ test('Banco nuvem: interpreta DATABASE_URL, TiDB Cloud e SSL/TLS corretamente', 
     assert.equal(cfgEnv.host, 'mysql.exemplo.com');
     assert.equal(cfgEnv.port, 3307);
     assert.deepEqual(cfgEnv.ssl, { minVersion: 'TLSv1.2', rejectUnauthorized: false, ca: 'LINE1\nLINE2' });
+});
+
+test('CORS: normaliza barras finais, aspas, múltiplas origens e curingas', () => {
+    const lista = carregarOrigensPermitidas('https://meu-front.vercel.app/, "http://localhost:4200/produtos"');
+    assert.deepEqual(lista, ['https://meu-front.vercel.app', 'http://localhost:4200']);
+    assert.equal(origemEhPermitida('https://meu-front.vercel.app', lista), true);
+    assert.equal(origemEhPermitida('http://localhost:4200', lista), true);
+    assert.equal(origemEhPermitida('https://bloqueado.com', lista), false);
+
+    assert.equal(origemEhPermitida('https://preview-123.vercel.app', ['https://*.vercel.app']), true);
+    assert.equal(origemEhPermitida('https://evil-vercel.app', ['https://*.vercel.app']), false);
+    assert.equal(origemEhPermitida('https://qualquer.com', ['*']), true);
 });
 
 test('HTTP Base: CORS, OpenAPI, Swagger UI, JSON inválido e 404 padronizado', async () => {

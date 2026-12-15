@@ -16,17 +16,64 @@ app.set('trust proxy', 1);
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || '0.0.0.0';
 
-const origensPermitidas = (process.env.CORS_ORIGIN ?? 'http://localhost:4200')
-    .split(',')
-    .map((o) => o.trim())
-    .filter(Boolean);
+export function normalizarOrigem(valor: string): string {
+    const limpo = valor.trim().replace(/^['"]|['"]$/g, '').trim();
+    if (!limpo) return '';
+    if (limpo === '*') return '*';
+
+    if (/^https?:\/\//i.test(limpo)) {
+        try {
+            return new URL(limpo).origin.toLowerCase();
+        } catch {
+            return limpo.replace(/\/+$/, '').toLowerCase();
+        }
+    }
+
+    return limpo.replace(/\/+$/, '').toLowerCase();
+}
+
+export function carregarOrigensPermitidas(corsEnv: string | undefined = process.env.CORS_ORIGIN): string[] {
+    const lista = (corsEnv ?? '')
+        .split(/[,;\s]+/)
+        .map((o) => normalizarOrigem(o))
+        .filter(Boolean);
+
+    return lista.length > 0 ? lista : ['http://localhost:4200'];
+}
+
+export function origemEhPermitida(origin: string | undefined, permitidas: string[]): boolean {
+    if (!origin) return true;
+    if (permitidas.includes('*')) return true;
+
+    const origemNorm = normalizarOrigem(origin);
+    if (!origemNorm) return false;
+
+    for (const regra of permitidas) {
+        if (regra === origemNorm) {
+            return true;
+        }
+        if (regra.includes('*')) {
+            const escapada = regra.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^/]+');
+            if (new RegExp(`^${escapada}$`, 'i').test(origemNorm)) {
+                return true;
+            }
+        }
+    }
+
+    return false;
+}
+
+const origensPermitidas = carregarOrigensPermitidas();
 
 app.use(
     cors({
         origin(origin, callback) {
-            if (!origin || origensPermitidas.includes(origin)) {
+            if (origemEhPermitida(origin, origensPermitidas)) {
                 callback(null, true);
             } else {
+                console.warn(
+                    `[CORS] Origem bloqueada: "${origin}" | Origens permitidas: ${origensPermitidas.join(', ')}`
+                );
                 callback(null, false);
             }
         },
@@ -70,6 +117,7 @@ app.use((erro: unknown, _req: Request, res: Response, next: NextFunction) => {
 export async function startServer() {
     try {
         await inicializarBanco();
+        console.log(`[CORS] Origens permitidas: ${origensPermitidas.join(', ')}`);
         return app.listen(PORT, HOST, () => {
             console.log(`Servidor rodando em http://${HOST}:${PORT}`);
         });
